@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.1.5 |
+| Specification version | 0.1.6 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Scaffold — implementation not yet verified |
@@ -395,6 +395,7 @@ Do not build all modules in parallel by default. Complete M0 before M1 integrati
 - Rust FFI tests: ABI compatibility, malformed inputs, buffer lifetime, resource cleanup and error propagation.
 - Managed tests: view model state, interop adapters, navigation, formatting and commands.
 - Integration tests: native build inclusion, initialization, snapshot retrieval, cancellation and persistence migrations.
+- Run `powershell.exe -NoProfile -MTA -File tests/integration/smoke.ps1 -Exe <absolute-exe-path> -Resize` from an interactive English desktop to exercise startup, eleven navigation headings, optional resizing and normal close. The script starts its own instance with `--smoke-test` and never force-stops a process. Navigation evidence alone does not verify hardware or control behavior.
 - Hardware matrix: OS build, laptop/GPU, internal battery, monitor connection, Bluetooth device with and without Battery Service, reconnect, sleep/resume and permission failure. Record actual model and provider.
 - Performance tests: release build, idle/background, active polling, many devices and extended runtime; report CPU, memory and sample intervals. Include cold start and repeated navigation.
 
@@ -454,3 +455,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.1.3 | 2026-12-17 | Add DEV-005/006 bounded device journal and alerts. Use in-process WinRT polling with a 25-second budget, 60-second cadence and exponential failure backoff to eight minutes. |
 | 0.1.4 | 2026-12-17 | Add DEV-001–007 WinUI device cards, refresh, local preferences, recent history and confirmed clearing. Devices view and checks built as libraries against the shell's LocalStore. End-to-end tests pending. |
 | 0.1.5 | 2026-12-17 | Add STO-001–002 volume report and selected folder analysis. Storage UI and checks built as libraries against Dashboard. Local WMI discovery returned four volume records. |
+| 0.1.6 | 2026-12-17 | Add Windows PowerShell UI Automation smoke coverage for the shell. Syntax checked on 5.1, application run pending. |
