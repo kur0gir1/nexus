@@ -16,11 +16,11 @@ dotnet build NEXUS.sln -c Release --no-restore
 
 MSBuild invokes Cargo with the lockfile, matching x64 target and configuration. Keep the DLL, WinUI resources and runtime files beside the app. If the DLL is missing or incompatible, rebuild the solution or reinstall the entire release.
 
-For a per-user installation or update, see [distribution and rollback](docs/distribution.md). Run the app as a standard user. Close it before replacing a build.
+For a clickable Windows `.exe` installer (Start Menu shortcut + Windows Settings uninstall) or per-user ZIP update, see [distribution and rollback](docs/distribution.md). Run the app as a standard user. Close it before replacing a build.
 
 ## Using NEXUS
 
-- In **Devices**, Refresh can request access to connected Bluetooth LE peripherals. Pairing alone does not ensure a battery reading. Configure low-battery alerts, retention and clearing on this page.
+- In **Devices**, NEXUS lists paired Bluetooth peripherals and connected 2.4 GHz USB receivers (including verified read-only HID battery support for Akko/RongYuan `0x3151` keyboards and Akko/Yinchen `0x38EE` mice). Refresh can request access to connected Bluetooth LE peripherals. Pairing or plugging in a dongle alone does not guarantee battery reporting. Configure low-battery alerts, retention and clearing on this page.
 - **Power** and **Audio** request confirmation before changing a plan, volume or mute. EQ presets are saved definitions only. **Display** lists modes without switching them.
 - **Network** resolves a host or sends a single ping on request. **Storage** shows volume health and analyzes a selected folder without deleting files.
 - **Gaming** tracks playtime for registered executables while NEXUS runs. **Automation** can show local notifications for selected events. Both are opt-in.

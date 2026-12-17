@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.10.3 |
+| Specification version | 0.10.4 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -429,15 +429,16 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | M0 | Implemented | ARCH-001 scaffold. Windows 11 x64 build 26300, SDK 26100, Visual Studio 18 Community, .NET 10.0.302 and Rust 1.99.1 MSVC. Release build, Rust/managed tests, UI smoke, resize, close and missing/ABI-404 tests passed (see `tests/integration/windows.md`). Standard-user (non-elevated) and visual restart checks remain. |
 | M1 | In progress | Hardware capability verification pending. |
 | M2 | In progress | Integrating independent providers. |
-| M3 | Planned | Vendor capability-dependent. |
+| M3 | In progress | `DEV-008` implemented for 2.4 GHz USB/HID peripherals (`UsbHidProvider`): live battery reads verified on Akko 2.4G Wireless Keyboard (`0x3151:0x5006` via `0xF7` feature report) and Akko 2.4G Wireless Mouse (`0x38EE:0x000C` via `0x1A` vendor report), plus generic wireless USB dongle enumeration. Other vendor adapters and controls remain planned. |
 | M4 | In progress | Session tracking and local alert rules. No audio processing or automatic changes to system profiles. |
-| M5 | In progress | Unsigned per-user ZIP, PowerShell 7.2+, framework-dependent .NET 10. See docs/distribution.md. Same-machine package cycle passed. Clean machine and cross-version tests remain. |
+| M5 | In progress | Unsigned per-user ZIP (`scripts/package.ps1`) and Inno Setup 6 `.exe` wizard (`scripts/installer.ps1` -> `NEXUS-Setup-win-x64.exe`, Start Menu shortcut, Windows Settings Uninstall, preserves `%LOCALAPPDATA%\Nexus`). See `docs/distribution.md`. Clean-machine, cross-version, license audit and signing remain. |
 | ARCH-001 | Implemented | ABI v1, managed wrapper, lifecycle tests and caller-owned UTF-8 buffer. Cargo check with tests compiled. Lifecycle, missing DLL and incompatible ABI checks passed. |
 | SET-001 | Implemented | Theme, refresh rate and SQLite v1. Release build passed. Runtime and restart checks pending. |
 | PERF-001, OVR-001/003 | Implemented | GetSystemTimes deltas, GlobalMemoryStatusEx and GetTickCount64. Shared samples with local time and gaps. Release build passed, comparison pending. |
 | OVR-004, NET-001/002, PWR-001, STO-001, PERF-004 | In progress | Rust reports battery, AC, volumes, interface counters, addresses and up to 4096 processes ordered by memory. Overview shows the most active adapter and GPU. Provider checks pending. |
 | DEV-001–004, DEV-007, OVR-002 | Implemented | Paired Classic and LE endpoints grouped by container. Windows battery property or GATT 180F/2A19 with access checks. Label components only with descriptor evidence. Battery and reconnect tests pending. |
 | DEV-005/006, SET-004 | Implemented in Devices | devices.v1 holds up to 1024 samples. Save changes or hourly, retain 1/7/30 days (default 7), clear with confirmation. Optional alerts re-arm after five percentage points of recovery and 30 minutes. Diagnostic export pending. |
+| DEV-008 | Implemented | Isolated `UsbHidProvider` runs alongside `BluetoothProvider` in `DevicesViewModel`. Verified unit tests and live reads on Akko 2.4G Wireless Keyboard (`69%`) and Mouse (`81%`); non-battery wireless receivers show `Battery reporting unsupported`. |
 | DSP-001 | Implemented | Active display paths and driver modes via user32, integer Hz. Multi-display checks pending. |
 | DSP-002 | Deferred | No reliable timed rollback test on target displays. |
 | PWR-001/002, AUD-001 | Implemented | Battery capacity, Windows plans, Core Audio endpoints, multimedia defaults and confirmed volume/mute changes. Controls need live validation. |
@@ -485,3 +486,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.10.1 | 2026-12-17 | Add WinUI navigation and shutdown smoke test. All five Rust Release tests passed. |
 | 0.10.2 | 2026-12-17 | Restore missing compiled views and PRI at publish. Packaged launch, navigation, resize, close, reinstall, same-version rollback and uninstall passed. Both missing DLL and ABI 404 tests passed. |
 | 0.10.3 | 2026-12-17 | Move `Trend` chart to XAML theme resources, adjust `PerformanceView` grid sizing, add `DashboardChecks` (retention, stale state, process search, loopback diagnostics), add `README.md` and `tests/integration/windows.md`. Verified Release build, 5 Rust tests, all managed checks, `cargo fmt`, `cargo clippy`, and `-Desktop` UI smoke/ABI failure suite. |
+| 0.10.4 | 2026-12-17 | Add `DEV-008` 2.4 GHz USB/HID provider (`UsbHidProvider`) with read-only Akko/RongYuan (`0x3151` `0xF7`) and Akko/Yinchen (`0x38EE` `0x1A`) battery adapters plus wireless dongle discovery, and add clickable per-user Inno Setup 6 Windows `.exe` installer (`scripts/nexus.iss`, `scripts/installer.ps1`). |

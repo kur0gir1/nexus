@@ -6,7 +6,7 @@
         <StackPanel Padding="0,0,12,24" Spacing="12">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                 <StackPanel VerticalAlignment="Center" Spacing="3">
-                    <TextBlock Text="Bluetooth" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                    <TextBlock Text="Wireless and USB devices" Style="{ThemeResource SubtitleTextBlockStyle}"/>
                     <TextBlock Text="{x:Bind Model.Status, Mode=OneWay}" TextWrapping="Wrap"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                AutomationProperties.LiveSetting="Polite"/>
@@ -44,7 +44,7 @@
             <Border Style="{StaticResource Surface}">
                 <StackPanel Spacing="12">
                     <TextBlock Text="Battery monitoring" Style="{ThemeResource SubtitleTextBlockStyle}"/>
-                    <TextBlock Text="NEXUS checks paired devices every minute. Refresh may request permission to read connected Bluetooth LE batteries."
+                    <TextBlock Text="NEXUS checks paired Bluetooth and connected 2.4 GHz USB devices every minute. Refresh may request permission to read connected Bluetooth LE batteries."
                                TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                     <ToggleSwitch x:Name="Alerts" Header="Low battery alerts" Toggled="AlertsChanged"
                                   IsEnabled="{x:Bind Model.Ready, Mode=OneWay}"/>

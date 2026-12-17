@@ -10,7 +10,7 @@ public static class DeviceChecks
         if (!passed) throw new InvalidOperationException("Device check failed: " + label);
     }
 
-    public static Task RunAsync()
+    public static async Task RunAsync()
     {
         Check(BatteryLevel.Valid(0) && BatteryLevel.Valid(100), "percentage endpoints");
         Check(!BatteryLevel.Valid(-1) && !BatteryLevel.Valid(101), "percentage bounds");
@@ -51,6 +51,39 @@ public static class DeviceChecks
         Check(journal.Samples.Count == 1024, "bounded history");
         journal.Clear();
         Check(journal.Samples.Count == 0 && journal.Alerts, "clear preserves preferences");
-        return Task.CompletedTask;
+
+        var ryOnline = new byte[65];
+        ryOnline[2] = 0x45;
+        ryOnline[5] = 0x01;
+        Check(UsbHidProvider.ParseRongYuanBattery(ryOnline) == (true, 69), "RongYuan online battery");
+        var ryOffline = new byte[65];
+        ryOffline[2] = 0x45;
+        Check(UsbHidProvider.ParseRongYuanBattery(ryOffline) == (false, null), "RongYuan offline must not report live percent");
+        var ryInvalid = new byte[65];
+        ryInvalid[2] = 150;
+        ryInvalid[5] = 1;
+        Check(UsbHidProvider.ParseRongYuanBattery(ryInvalid) == (null, null), "RongYuan out-of-range percent");
+
+        var ycOnline = new byte[64];
+        ycOnline[0] = 0x04; ycOnline[3] = 0x1A; ycOnline[4] = 0x06; ycOnline[8] = 0x51; ycOnline[9] = 0x00;
+        Check(UsbHidProvider.ParseYinchenBattery(ycOnline) == (true, 81, false), "Yinchen online battery");
+        ycOnline[9] = 0x01;
+        Check(UsbHidProvider.ParseYinchenBattery(ycOnline) == (true, 81, true), "Yinchen charging state");
+        var ycSleep = new byte[64];
+        ycSleep[0] = 0x04; ycSleep[3] = 0x1A; ycSleep[4] = 0x06;
+        Check(UsbHidProvider.ParseYinchenBattery(ycSleep) == (false, null, false), "Yinchen asleep must not report 0%");
+        Check(UsbHidProvider.ParseYinchenBattery(new byte[64]) == (null, null, false), "Yinchen header validation");
+
+        Check(UsbHidProvider.IsWirelessProduct("Akko 2.4G Wireless Mouse") && !UsbHidProvider.IsWirelessProduct("ITE Device"), "wireless product filter");
+        Check(UsbHidProvider.InferKind("Akko 2.4G Wireless Mouse", [(0x0001, 0x0006), (0x0001, 0x0002)]) == "Mouse", "mouse kind inference");
+        Check(UsbHidProvider.InferKind("Akko 2.4G Wireless Keyboard", [(0x0001, 0x0006), (0x0001, 0x0002)]) == "Keyboard", "keyboard kind inference");
+        Check(UsbHidProvider.DeviceKey(0x3151, 0x5006, "") != UsbHidProvider.DeviceKey(0x38EE, 0x000C, "TLSR82XX"), "distinct USB keys");
+
+        var usbDevices = await new UsbHidProvider().ReadAsync(CancellationToken.None);
+        foreach (var usb in usbDevices)
+        {
+            Check(usb.Id.StartsWith("hid-") && usb.Levels.All(l => BatteryLevel.Valid(l.Percent)), "USB reading invariants");
+            Console.WriteLine($"USB HID: {usb.Name} ({usb.Kind}, {usb.Transport}) -> {usb.State} {(usb.Levels.Length > 0 ? usb.Levels[0].Label : "")}");
+        }
     }
 }

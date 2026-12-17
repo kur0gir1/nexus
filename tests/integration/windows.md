@@ -22,6 +22,10 @@ Executed from repository root on 2026-12-17:
 - `cargo fmt --manifest-path native/Cargo.toml --all -- --check`: passed.
 - `cargo clippy --manifest-path native/Cargo.toml --workspace --all-targets --locked -- -D warnings`: passed (0 warnings).
 - Live native engine telemetry observed during `EngineChecks`: CPU delta, physical memory used/total, uptime, DXGI/PDH GPU utilization and dedicated/shared memory (`NVIDIA GeForce RTX 3050 6GB Laptop GPU`), process/adapter/drive inventories, and internal battery percentage.
+- Live 2.4 GHz USB/HID peripheral telemetry observed during `DeviceChecks` (`DEV-008`):
+  - `Akko 2.4G Wireless Keyboard` (`VID 0x3151`, `PID 0x5006`, `0xFFFF:0x0002` `0xF7` feature report): `Available`, `Battery 69%`.
+  - `Akko 2.4G Wireless Mouse` (`VID 0x38EE`, `PID 0x000C`, `0xFF1C:0x0092` `0x1A` vendor report): `Available`, `Battery 81%`.
+- Windows Setup `.exe` installer (`./scripts/installer.ps1` -> `artifacts\installer\NEXUS-Setup-win-x64.exe`, 35.8 MB): isolated silent install into a temporary directory, full 11-page `smoke.ps1` navigation + graceful close against the installed executable, and silent uninstall (`unins000.exe`) all passed.
 - Prior M5 same-machine cycle (`specs.md` v0.10.2): packaged launch, navigation, resize, close, reinstall, same-version rollback, and uninstall passed.
 
 ## Hardware and Feature Limitations
@@ -32,7 +36,8 @@ Executed from repository root on 2026-12-17:
 - **Gaming (`GAME-001/003`):** Tracks playtime for registered executables while NEXUS runs; no FPS/frame-time provider and no automatic profile switching (`GAME-002`).
 - **Automation (`AUTO-001–004`):** Opt-in local notifications only; no arbitrary commands or automatic OS setting changes.
 - **Bluetooth battery monitoring:** Depends on connected peripherals exposing Windows battery properties or GATT Battery Service (`0x180F` / `0x2A19`). Component labels (left/right/case) are shown only when descriptor evidence exists. Paired peripherals were not actively connected during this automated run.
-- **Distribution preview:** Unsigned per-user x64 ZIP requiring an installed .NET 10 x64 runtime and PowerShell 7.2+ (see `docs/distribution.md`).
+- **2.4 GHz USB/HID peripherals:** Read-only battery queries are implemented for verified Akko/RongYuan (`0x3151`) and Akko/Yinchen (`0x38EE`) receivers; other wireless USB receivers are enumerated with `Battery reporting unsupported` until a verified read-only protocol is added.
+- **Distribution preview:** Unsigned per-user x64 ZIP and Inno Setup 6 `.exe` installer requiring an installed .NET 10 x64 runtime (see `docs/distribution.md`).
 
 ## Remaining Manual and Clean-Machine Checks
 

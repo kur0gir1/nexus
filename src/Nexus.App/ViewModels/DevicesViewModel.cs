@@ -10,7 +10,8 @@ public sealed record DeviceRow(Peripheral Device, string Battery, string LastSee
 public sealed class DevicesViewModel : ObservableObject
 {
     private const string StorageKey = "devices.v1";
-    private readonly BluetoothProvider _provider = new();
+    private readonly BluetoothProvider _bluetooth = new();
+    private readonly UsbHidProvider _usb = new();
     private readonly CancellationTokenSource _shutdown = new();
     private readonly SemaphoreSlim _writes = new(1);
     private Task? _polling;
@@ -23,8 +24,8 @@ public sealed class DevicesViewModel : ObservableObject
     public event Action? Changed;
     public event Action<string>? LowBattery;
 
-    public string Summary { get; private set; } = "Checking Bluetooth…";
-    public string Status { get; private set; } = "Reading paired devices…";
+    public string Summary { get; private set; } = "Checking devices…";
+    public string Status { get; private set; } = "Reading Bluetooth and 2.4 GHz USB devices…";
     public string StoreStatus { get; private set; } = "";
     public DeviceRow[] Rows { get; private set; } = [];
     public bool Ready { get; private set; }
@@ -84,38 +85,55 @@ public sealed class DevicesViewModel : ObservableObject
         timeout.CancelAfter(TimeSpan.FromSeconds(25));
         List<string> alerts = [];
         bool hadHistory = Journal.Samples.Count + Journal.Seen.Count + Journal.Latches.Count > 0;
+        bool succeeded = false;
+        Exception? bluetoothError = null;
+        Exception? usbError = null;
+        Peripheral[] btDevices = [];
+        Peripheral[] usbDevices = [];
         try
         {
             // Some Windows GATT operations do not cancel immediately. Never queue another
             // read while one of them is still draining, even on repeated manual refreshes.
             if (_pending is { IsCompleted: false }) throw new TimeoutException();
-            _pending = _provider.ReadAsync(manual, timeout.Token);
-            _devices = await _pending.WaitAsync(timeout.Token);
+            var usbTask = _usb.ReadAsync(timeout.Token);
+            _pending = _bluetooth.ReadAsync(manual, timeout.Token);
+            try { btDevices = await _pending.WaitAsync(timeout.Token); }
+            catch (Exception ex) when (!_shutdown.IsCancellationRequested) { bluetoothError = ex; }
+            try { usbDevices = await usbTask.WaitAsync(timeout.Token); }
+            catch (Exception ex) when (!_shutdown.IsCancellationRequested) { usbError = ex; }
+
+            if (bluetoothError != null && usbError != null) throw bluetoothError;
+            _devices = btDevices.Concat(usbDevices)
+                .OrderByDescending(x => x.Connected).ThenBy(x => x.Name).ToArray();
             var now = DateTimeOffset.UtcNow;
             alerts = Journal.Observe(_devices, now);
             Summary = Peripheral.Summary(_devices);
-            Status = _devices.Length == 0 ? "No paired Bluetooth devices found."
-                : $"{_devices.Length} paired  ·  Checked {now.LocalDateTime:T}";
-            _errors = 0;
+            string note = bluetoothError != null ? "  ·  Bluetooth unavailable"
+                : usbError != null ? "  ·  USB HID unavailable" : "";
+            Status = _devices.Length == 0
+                ? $"No Bluetooth or 2.4 GHz USB devices found.{note}"
+                : $"{_devices.Length} devices  ·  Checked {now.LocalDateTime:T}{note}";
+            _errors = bluetoothError != null || usbError != null ? Math.Min(3, _errors + 1) : 0;
+            succeeded = true;
         }
         catch (Exception error)
         {
             if (_shutdown.IsCancellationRequested) return;
             _errors = Math.Min(3, _errors + 1);
             _devices = _devices.Select(d => d with { Connected = null, State = BatteryState.Stale, Levels = [] }).ToArray();
-            Summary = "Bluetooth status unavailable";
+            Summary = "Device status unavailable";
             Status = error switch
             {
-                UnauthorizedAccessException => "Windows denied Bluetooth access.",
-                TimeoutException or OperationCanceledException => "Bluetooth timed out. Try refreshing later.",
-                _ => "Could not read devices. Check Bluetooth in Windows Settings."
+                UnauthorizedAccessException => "Windows denied device access.",
+                TimeoutException or OperationCanceledException => "Device check timed out. Try refreshing later.",
+                _ => "Could not read devices. Check Bluetooth and USB in Windows Settings."
             };
         }
         if (_shutdown.IsCancellationRequested) return;
         CanRefresh = true;
         Publish();
         if (alerts.Count > 0) LowBattery?.Invoke(string.Join(" · ", alerts));
-        if (_errors == 0 && (_devices.Length > 0 || hadHistory))
+        if (succeeded && (_devices.Length > 0 || hadHistory))
             await SaveAsync();
     }
 

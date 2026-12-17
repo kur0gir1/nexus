@@ -2,7 +2,18 @@
 
 This is a per-user preview for Windows 11 x64. It needs the Microsoft .NET 10 x64 runtime installed in its default location and PowerShell 7.2 or newer. The Windows App SDK libraries ship in the archive. Keep the app's SQLite data in `%LOCALAPPDATA%\Nexus`, separate from the installation.
 
-## Build
+## Windows Setup installer (.exe)
+
+To build a clickable per-user Windows installer (`NEXUS-Setup-win-x64.exe`) with Start Menu / optional Desktop shortcuts and Windows Settings (**Installed apps**) uninstall support, install Inno Setup 6 (`winget install --id JRSoftware.InnoSetup --exact`) and run:
+
+```powershell
+$setup = ./scripts/installer.ps1 | Select-Object -Last 1
+$setup | Format-List
+```
+
+This publishes the Release payload through `scripts/package.ps1`, verifies compiled WinUI `.xbf` views and the Rust DLL hash, and writes `artifacts\installer\NEXUS-Setup-win-x64.exe` plus its `.sha256` file. The installer runs per-user (`%LOCALAPPDATA%\Programs\NEXUS`) without administrator rights, checks for the .NET 10 x64 runtime, leaves launch-at-login disabled by default, removes a matching `HKCU\...\Run\Nexus.App` entry on uninstall, and keeps `%LOCALAPPDATA%\Nexus` database files intact.
+
+## Build (ZIP archive)
 
 From a clean checkout with the .NET and Rust toolchains described in the repository, run the following command in PowerShell.
 
