@@ -1,0 +1,10 @@
+.vs/
+**/bin/
+**/obj/
+**/target/
+*.user
+artifacts/
+TestResults/
+*.db*
+*.pfx
+.env

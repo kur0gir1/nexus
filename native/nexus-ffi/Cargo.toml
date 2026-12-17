@@ -1,0 +1,12 @@
+[package]
+name = "nexus-ffi"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "nexus_engine"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+nexus-core = { path = "../nexus-core" }
