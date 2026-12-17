@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.4.0 |
+| Specification version | 0.5.0 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -87,6 +87,8 @@ These decisions establish the baseline. Exact Windows App SDK, .NET and Rust ver
 **ADR-009 (OPEN-001/002).** Start with an unpackaged x64 executable, Windows App SDK 1.8.260921001 deployed with the app and .NET 10 installed separately. This enables local execution without package registration. Target Windows SDK 26100 APIs with a 22000 minimum contract. Older builds remain untested. Revisit MSIX for distribution and startup integration. Lock NuGet and Cargo graphs and record the Rust build version in the setup guide.
 
 **ADR-010 (SET-001, DEV-001–004).** Keep WinRT device access and per-user SQLite persistence in C# services. This avoids crossing the ABI for permission UI and settings. Keep one database owner and use Rust for machine telemetry. Use separate branches after the dependency commit, integrate the foundation first, then run the full suite after integration as requested by the owner.
+
+**ADR-011.** Keep interactive display, power and audio providers in managed background tasks so COM, WinRT and confirmation handling stay together. Only the Rust engine samples global monitoring data.
 
 ### 3.1 Logical architecture
 
@@ -434,6 +436,9 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | OVR-004, NET-001/002, PWR-001, STO-001, PERF-004 | In progress | Rust reports battery, AC, volumes, interface counters, addresses and up to 4096 processes ordered by memory. Overview shows the most active adapter and GPU. Provider checks pending. |
 | DEV-001–004, DEV-007, OVR-002 | Implemented | Paired Classic and LE endpoints grouped by container. Windows battery property or GATT 180F/2A19 with access checks. Label components only with descriptor evidence. Battery and reconnect tests pending. |
 | DEV-005/006, SET-004 | Implemented in Devices | devices.v1 holds up to 1024 samples. Save changes or hourly, retain 1/7/30 days (default 7), clear with confirmation. Optional alerts re-arm after five percentage points of recovery and 30 minutes. Diagnostic export pending. |
+| DSP-001 | Implemented | Active display paths and driver modes via user32, integer Hz. Multi-display checks pending. |
+| DSP-002 | Deferred | No reliable timed rollback test on target displays. |
+| PWR-001/002, AUD-001 | Implemented | Battery capacity, Windows plans, Core Audio endpoints, multimedia defaults and confirmed volume/mute changes. Controls need live validation. |
 
 For a partial milestone, add a per-requirement status row here with ID, status, actual evidence and remaining work; do not duplicate the requirement text.
 
@@ -458,3 +463,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.3.0 | 2026-12-17 | Connect OVR-001/003 to shared PERF-001 samples. Merge engine change 16d080f. |
 | 0.3.1 | 2026-12-17 | Integrate background inventories and overview summaries. |
 | 0.4.0 | 2026-12-17 | Integrate DEV-001–007, OVR-002 and history controls for SET-004. |
+| 0.5.0 | 2026-12-17 | Integrate power, audio and display pages with ADR-011. |

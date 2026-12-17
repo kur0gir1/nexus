@@ -27,3 +27,5 @@ try
 finally { folder.Delete(true); }
 await DeviceChecks.RunAsync();
 Console.WriteLine("PASS Bluetooth state, history and alert policy");
+await ControlChecks.RunAsync();
+Console.WriteLine("PASS hardware controls");

@@ -34,6 +34,9 @@ public sealed partial class MainWindow : Window
         pages["Settings"] = new SettingsView(preferences, theme => Root.RequestedTheme = theme, Warn);
         var overview = new OverviewView(dashboard);
         pages["Overview"] = overview;
+        pages["Power"] = new PowerView();
+        pages["Display"] = new DisplayView();
+        pages["Audio"] = new AudioView();
         sampler = new Sampler(DispatcherQueue, preferences, (sample, error) =>
         {
             dashboard.Update(sample, error);
