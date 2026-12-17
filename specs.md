@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.1.2 |
+| Specification version | 0.1.3 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Scaffold — implementation not yet verified |
@@ -426,6 +426,7 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | M1 | In progress | Hardware capability verification pending. |
 | DEV-001–004, DEV-007 | In progress | BluetoothProvider compiles as a library. Paired Windows Classic and LE endpoints grouped by container, Windows battery property and GATT 180F/2A19. Only connected LE devices use GATT, with unknown permission deferred to explicit refresh. No physical battery or reconnect verification yet. |
 | M2 | Planned | Depends on M0/M1. |
+| DEV-005–006 | In progress | LocalStore key devices.v1 holds up to 1,024 observations, saved on change or hourly, last-seen times and alert state. Default 7 days, selectable 1/7/30. Per-component alerts default off. Re-arm after five percentage points of recovery and a 30-minute cooldown. UI integration and tests pending. |
 | M3 | Planned | Vendor capability-dependent. |
 | M4 | Planned | Feasibility and safety review required. |
 | M5 | Planned | Packaging decision pending. |
@@ -449,3 +450,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.1.0 | 2026-12-17 | Initial product baseline: native architecture, wireless battery monitoring, module specifications, privacy and safety boundaries, milestone acceptance criteria and maintenance rules. |
 | 0.1.1 | 2026-12-17 | Prepare ARCH-001, SET-001 and DEV-001–004. Record the toolchain and ADR-009/010. |
 | 0.1.2 | 2026-12-17 | Add DEV-001–004/007 Windows Bluetooth provider and deterministic checks. The host has a Bluetooth radio but no present peripheral nodes in the initial PnP inventory. |
+| 0.1.3 | 2026-12-17 | Add DEV-005/006 bounded device journal and alerts. Use in-process WinRT polling with a 25-second budget, 60-second cadence and exponential failure backoff to eight minutes. |
