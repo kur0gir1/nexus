@@ -13,6 +13,10 @@ $setup | Format-List
 
 This publishes the Release payload through `scripts/package.ps1`, verifies compiled WinUI `.xbf` views and the Rust DLL hash, and writes `artifacts\installer\NEXUS-Setup-win-x64.exe` plus its `.sha256` file. The installer runs per-user (`%LOCALAPPDATA%\Programs\NEXUS`) without administrator rights, checks for the .NET 10 x64 runtime, leaves launch-at-login disabled by default, removes a matching `HKCU\...\Run\Nexus.App` entry on uninstall, and keeps `%LOCALAPPDATA%\Nexus` database files intact.
 
+### Automated GitHub Releases
+
+Pushing a semantic version tag (for example `git tag v0.11.0 && git push origin v0.11.0`) or running the **Release** workflow manually from GitHub Actions runs `cargo fmt`, `cargo clippy`, and `./scripts/test.ps1`, builds both `NEXUS-Setup-win-x64.exe` and `NEXUS-win-x64.zip` with `SHA256SUMS.txt`, attaches GitHub build provenance attestations, and publishes a GitHub Release automatically.
+
 ## Build (ZIP archive)
 
 From a clean checkout with the .NET and Rust toolchains described in the repository, run the following command in PowerShell.

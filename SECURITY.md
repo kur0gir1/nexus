@@ -19,7 +19,7 @@ NEXUS is designed as a **local-first, least-privilege** Windows 11 desktop contr
 
 ## Distribution Integrity
 
-Preview archives (`NEXUS-win-x64.zip`) and installers (`NEXUS-Setup-win-x64.exe`) are currently **unsigned** and ship with SHA-256 checksums (`.sha256`). Verify hashes before running a downloaded package, or build directly from source using locked NuGet (`packages.lock.json`) and Cargo (`Cargo.lock`) dependency graphs.
+Preview archives (`NEXUS-win-x64.zip`) and installers (`NEXUS-Setup-win-x64.exe`) are currently **unsigned** and ship with SHA-256 checksums (`SHA256SUMS.txt` / `.sha256`) and GitHub Actions build provenance attestations (`.github/workflows/release.yml`). Automated CI (`.github/workflows/ci.yml`), CodeQL + NuGet/Cargo vulnerability audits (`.github/workflows/security.yml`), and Dependabot (`.github/dependabot.yml`) monitor code integrity and dependencies continuously. Verify hashes or attestations before running a downloaded package, or build directly from source using locked NuGet (`packages.lock.json`) and Cargo (`Cargo.lock`) dependency graphs.
 
 ## Reporting a Vulnerability
 

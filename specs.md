@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.11.0 |
+| Specification version | 0.11.1 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -489,3 +489,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.10.3 | 2026-12-17 | Move `Trend` chart to XAML theme resources, adjust `PerformanceView` grid sizing, add `DashboardChecks` (retention, stale state, process search, loopback diagnostics), add `README.md` and `tests/integration/windows.md`. Verified Release build, 5 Rust tests, all managed checks, `cargo fmt`, `cargo clippy`, and `-Desktop` UI smoke/ABI failure suite. |
 | 0.10.4 | 2026-12-17 | Add `DEV-008` 2.4 GHz USB/HID provider (`UsbHidProvider`) with read-only Akko/RongYuan (`0x3151` `0xF7`) and Akko/Yinchen (`0x38EE` `0x1A`) battery adapters plus wireless dongle discovery, and add clickable per-user Inno Setup 6 Windows `.exe` installer (`scripts/nexus.iss`, `scripts/installer.ps1`). |
 | 0.11.0 | 2026-12-17 | Add `LICENSE` (MIT), `SECURITY.md`, `ACCESSIBILITY.md`, `CONTRIBUTING.md`, expanded `README.md`; add persistent `AppLog` (`nexus.log`), Start minimized, and explicit UAC `Restart as administrator` in Settings; add dynamic NVML GPU temperature (`PERF-002`), confirmed process termination (`PERF-005`), WMI/DDC-CI brightness (`DSP-003`) & 15s rollback mode switching (`DSP-002`), Lenovo LOQ WMI thermal adapter (`PWR-003`), Windows Bluetooth Settings action (`DEV-009`), bounded local network discovery (`NET-003`), confirmed Recycle Bin temp cleanup (`STO-003`), per-game power profile restore (`GAME-002`), and safe automation actions (`AUTO-001–004`). |
+| 0.11.1 | 2026-12-17 | Add GitHub Actions workflows for Windows x64 CI (`ci.yml`), CodeQL/NuGet/Cargo security auditing (`security.yml`), Dependabot (`dependabot.yml`), and automated tag/manual releases with build provenance attestations (`release.yml`). |
