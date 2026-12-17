@@ -10,7 +10,7 @@ public static class ControlChecks
         if (!ok) throw new InvalidOperationException(name);
     }
 
-    public static Task RunAsync()
+    public static async Task RunAsync()
     {
         Check(!new ScreenMode(0, 1080, 60, false).IsValid, "Invalid desktop mode");
         Check(new ScreenMode(1920, 1080, 1, false).ToString().Contains("Default refresh"), "Driver default");
@@ -31,6 +31,13 @@ public static class ControlChecks
         editor.Edit(preset);
         editor.Bands[0].Gain = -1;
         Check(preset.Bands[0].Gain == 0, "Draft edit must leave original intact");
-        return Task.CompletedTask;
+        // A test host must never be eligible for NEXUS startup registration.
+        if (!string.Equals(Path.GetFileName(Environment.ProcessPath), "Nexus.App.exe", StringComparison.OrdinalIgnoreCase))
+        {
+            bool blocked = false;
+            try { await StartupService.IsEnabledAsync(); }
+            catch (InvalidOperationException) { blocked = true; }
+            Check(blocked, "Unexpected startup host must be refused");
+        }
     }
 }

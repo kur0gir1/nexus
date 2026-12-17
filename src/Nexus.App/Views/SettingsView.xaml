@@ -20,6 +20,21 @@
      <TextBlock Text="Preferences are saved on this PC. System readings stay in memory." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
     </StackPanel>
    </Border>
+   <Border Style="{StaticResource Surface}">
+    <StackPanel Spacing="12">
+     <TextBlock Text="Background activity" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+     <ToggleSwitch x:Name="BackgroundToggle" IsEnabled="False" Header="Keep monitoring in the system tray when I close NEXUS"/>
+     <ToggleSwitch x:Name="StartupToggle" Header="Start NEXUS when I sign in" IsEnabled="False"/>
+     <TextBlock Text="Use Exit on the tray icon to stop monitoring. Sign-in starts minimized only when tray mode is on." TextWrapping="Wrap"/>
+    </StackPanel>
+   </Border>
+   <Border Style="{StaticResource Surface}">
+    <StackPanel Spacing="12">
+     <TextBlock Text="Local data" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+     <TextBlock Text="Manage battery history and retention in Devices. Diagnostics include version numbers, sample status and device counts. Names, paths and addresses stay private." TextWrapping="Wrap"/>
+     <Button Content="Export diagnostic report" x:Name="Export"/>
+    </StackPanel>
+   </Border>
   </StackPanel>
  </ScrollViewer>
 </UserControl>

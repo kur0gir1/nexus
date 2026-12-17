@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.6.1 |
+| Specification version | 0.7.0 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -443,6 +443,8 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | PWR-001/002, AUD-001 | Implemented | Battery capacity, Windows plans, Core Audio endpoints, multimedia defaults and confirmed volume/mute changes. Controls need live validation. |
 | PERF-002–004 | Implemented | Adapter-wide memory, load, 60 samples and process search by PID or name. Temperature unavailable. Release compile passed, live values pending. |
 | AUD-002 | Implemented | Local preset editor per endpoint. Definitions do not process audio. |
+| SET-002/003 | Implemented | Tray close and Windows sign-in disabled by default. On opt-in, HKCU Run starts the current executable and the tray reduces sample frequency to 15 seconds. Needs real opt-in test. |
+| SET-004 export | Implemented | User-selected local JSON file, only versions, observation time, error and inventory counts. |
 
 For a partial milestone, add a per-requirement status row here with ID, status, actual evidence and remaining work; do not duplicate the requirement text.
 
@@ -470,3 +472,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.5.0 | 2026-12-17 | Integrate power, audio and display pages with ADR-011. |
 | 0.6.0 | 2026-12-17 | Add PERF-002–004 process search and graphics counters. |
 | 0.6.1 | 2026-12-17 | Add AUD-002 EQ preset definitions. |
+| 0.7.0 | 2026-12-17 | Integrate SET-002–004 opt-ins and local diagnostic export. |

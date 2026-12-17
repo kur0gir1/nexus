@@ -31,7 +31,8 @@ public sealed partial class MainWindow : Window
         catch (Exception) { Warn("Couldn’t load local settings. Using defaults."); }
         if (closing) return;
         Root.RequestedTheme = preferences.Theme;
-        pages["Settings"] = new SettingsView(preferences, theme => Root.RequestedTheme = theme, Warn);
+        tray = new TrayService(this, Restore, () => { exitRequested = true; Close(); });
+        pages["Settings"] = new SettingsView(preferences, theme => Root.RequestedTheme = theme, Warn, SetBackground, ExportAsync);
         var overview = new OverviewView(dashboard);
         pages["Overview"] = overview;
         pages["Performance"] = new PerformanceView(dashboard);
@@ -48,8 +49,16 @@ public sealed partial class MainWindow : Window
         devices = new DevicesView();
         pages["Devices"] = devices;
         overview.EnableDevices(() => Nav.SelectedItem = DevicesItem);
-        devices.Changed += () => overview.UpdateDevices(devices.Summary);
-        devices.LowBattery += Warn;
+        devices.Changed += () =>
+        {
+            overview.UpdateDevices(devices.Summary);
+            if (background && !tray.TryShow(devices.Summary)) Restore();
+        };
+        devices.LowBattery += message =>
+        {
+            Warn(message);
+            if (background) tray.TryNotify("Low battery", message);
+        };
         overview.UpdateDevices(devices.Summary);
         try { await devices.StartAsync(LocalStore.Current); }
         catch (Exception) { Warn("Couldn’t start Bluetooth monitoring. Try Refresh in Devices."); }
@@ -77,7 +86,13 @@ public sealed partial class MainWindow : Window
     {
         args.Cancel = true;
         if (closing) return;
+        if (!exitRequested && background && tray!.TryShow(devices?.Summary ?? "NEXUS"))
+        {
+            HideToTray();
+            return;
+        }
         closing = true;
+        tray?.Dispose();
         Nav.IsEnabled = false;
         await Task.Yield();
         if (sampler != null) await sampler.StopAsync();
