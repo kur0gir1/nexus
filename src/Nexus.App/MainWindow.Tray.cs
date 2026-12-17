@@ -8,7 +8,7 @@ public sealed partial class MainWindow
 
     private bool SetBackground(bool enabled)
     {
-        if (closing || tray == null) return false;
+        if (closing || tray == null || Environment.GetCommandLineArgs().Contains("--smoke-test")) return false;
         background = enabled && tray.TryShow(devices?.Summary ?? "NEXUS");
         if (!background) tray.Hide();
         if (enabled && !background) Warn("Can’t create a tray icon. NEXUS will exit when closed.");

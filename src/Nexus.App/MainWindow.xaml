@@ -16,11 +16,12 @@
     <NavigationViewItem x:Name="DevicesItem" Content="Devices" Tag="Devices"><NavigationViewItem.Icon><FontIcon Glyph="&#xE702;"/></NavigationViewItem.Icon></NavigationViewItem>
     <NavigationViewItem Content="Audio" Tag="Audio"><NavigationViewItem.Icon><FontIcon Glyph="&#xE767;"/></NavigationViewItem.Icon></NavigationViewItem>
     <NavigationViewItem Content="Display" Tag="Display"><NavigationViewItem.Icon><FontIcon Glyph="&#xE7F4;"/></NavigationViewItem.Icon></NavigationViewItem>
+    <NavigationViewItem Content="Network" Tag="Network"><NavigationViewItem.Icon><FontIcon Glyph="&#xE701;"/></NavigationViewItem.Icon></NavigationViewItem>
     <NavigationViewItem Content="Storage" Tag="Storage"><NavigationViewItem.Icon><FontIcon Glyph="&#xEDA2;"/></NavigationViewItem.Icon></NavigationViewItem>
    </NavigationView.MenuItems>
    <Grid Margin="26,20,26,0" RowDefinitions="Auto,Auto,*" RowSpacing="14">
     <Grid ColumnDefinitions="*,Auto">
-     <TextBlock x:Name="Heading" Text="Overview" Style="{ThemeResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis"/>
+     <TextBlock x:Name="Heading" AutomationProperties.AutomationId="Heading" Text="Overview" Style="{ThemeResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis"/>
      <TextBlock x:Name="Stamp" Grid.Column="1" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{ThemeResource CaptionTextBlockStyle}"/>
     </Grid>
     <InfoBar x:Name="Notice" Grid.Row="1" IsOpen="False" Severity="Warning"/>
