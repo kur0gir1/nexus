@@ -17,6 +17,10 @@ public static class ControlChecks
         Check(BatteryInfo.FormatCapacity(0, true).StartsWith("0 "), "Empty battery");
         Check(BatteryInfo.FormatCapacity(0) == "Unavailable", "Missing design capacity");
         Check(BatteryInfo.FormatCapacity(null) == "Unavailable", "Missing charge");
+        var output = new AudioEndpoint("test", "Speakers", false, true, 0, false);
+        Check(output.HasControls && output.Label.Contains("Default"), "Default output at zero volume");
+        Check(!(output with { Volume = null }).HasControls, "No endpoint controls");
+        Check(output.PresetKey != (output with { Id = "other" }).PresetKey, "Endpoint identity");
         return Task.CompletedTask;
     }
 }
