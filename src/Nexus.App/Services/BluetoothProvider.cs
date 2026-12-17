@@ -57,6 +57,7 @@ public sealed class BluetoothProvider
         string identity = container is Guid g && g != Guid.Empty ? g.ToString("D") : endpoint.Id;
         var key = "bt-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity)));
         var kind = (categories as string[])?.FirstOrDefault(c => !string.IsNullOrWhiteSpace(c));
+        kind = kind?.Split('.').LastOrDefault(label => label is not ("Bluetooth" or "Wireless"));
         bool? connected = connection as bool?;
         BatteryLevel[] levels = connected == true && battery is byte value && BatteryLevel.Valid(value)
             ? [new("Battery", value, DateTimeOffset.UtcNow, "Windows property")] : [];

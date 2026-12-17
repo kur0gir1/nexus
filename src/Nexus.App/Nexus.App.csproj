@@ -12,4 +12,13 @@
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
   </ItemGroup>
+  <!-- The unpackaged WinUI compiler emits these into TargetDir, outside the SDK publish list. -->
+  <Target Name="PublishWinUIResources" AfterTargets="Publish">
+    <ItemGroup>
+      <WinUIOutput Include="$(TargetDir)$(AssemblyName).pri;$(TargetDir)**\*.xbf" />
+    </ItemGroup>
+    <Copy SourceFiles="@(WinUIOutput)" DestinationFiles="@(WinUIOutput->'$(PublishDir)%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Error Condition="!Exists('$(PublishDir)MainWindow.xbf') Or !Exists('$(PublishDir)Views\OverviewView.xbf') Or !Exists('$(PublishDir)$(AssemblyName).pri')"
+           Text="Publish is missing compiled NEXUS WinUI resources." />
+  </Target>
 </Project>

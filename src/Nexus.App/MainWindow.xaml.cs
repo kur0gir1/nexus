@@ -17,11 +17,21 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBar);
+        Root.ActualThemeChanged += (_, _) => UpdateCaption();
+        UpdateCaption();
         if (MicaController.IsSupported()) SystemBackdrop = new MicaBackdrop();
         else Root.Background = (Brush)Application.Current.Resources["ApplicationPageBackgroundThemeBrush"];
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1140, 790));
         Root.Loaded += Start;
         AppWindow.Closing += OnClosing;
+    }
+
+    private void UpdateCaption()
+    {
+        var bar = AppWindow.TitleBar;
+        bool dark = Root.ActualTheme == ElementTheme.Dark;
+        bar.ButtonForegroundColor = dark ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black;
+        bar.ButtonInactiveForegroundColor = dark ? Microsoft.UI.Colors.LightGray : Microsoft.UI.Colors.DimGray;
     }
 
     private async void Start(object sender, RoutedEventArgs e)

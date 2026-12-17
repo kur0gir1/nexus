@@ -24,7 +24,7 @@ try {
         $relative = [IO.Path]::GetRelativePath($payload, $file.FullName)
         $hashes[$relative] = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
     }
-    foreach ($name in 'Nexus.App.exe', 'Nexus.App.dll', 'Nexus.App.runtimeconfig.json', 'nexus_engine.dll', 'Microsoft.UI.Xaml.dll', 'e_sqlite3.dll') {
+    foreach ($name in 'Nexus.App.exe', 'Nexus.App.dll', 'Nexus.App.runtimeconfig.json', 'nexus_engine.dll', 'Microsoft.UI.Xaml.dll', 'e_sqlite3.dll', 'App.xbf', 'MainWindow.xbf', 'Views\OverviewView.xbf', 'Nexus.App.pri') {
         if (!$hashes.Contains($name)) { throw "Publish omitted $name." }
     }
     $rust = Join-Path $repo 'native\target\x86_64-pc-windows-msvc\release\nexus_engine.dll'

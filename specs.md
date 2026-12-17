@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.10.1 |
+| Specification version | 0.10.2 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -431,8 +431,8 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | M2 | In progress | Integrating independent providers. |
 | M3 | Planned | Vendor capability-dependent. |
 | M4 | In progress | Session tracking and local alert rules. No audio processing or automatic changes to system profiles. |
-| M5 | In progress | Unsigned per-user ZIP, PowerShell 7.2+, framework-dependent .NET 10. See docs/distribution.md. Lifecycle tests pending. |
-| ARCH-001 | Implemented | ABI v1, managed wrapper, lifecycle tests and caller-owned UTF-8 buffer. Cargo check with tests compiled. Runtime checks pending integration. |
+| M5 | In progress | Unsigned per-user ZIP, PowerShell 7.2+, framework-dependent .NET 10. See docs/distribution.md. Same-machine package cycle passed. Clean machine and cross-version tests remain. |
+| ARCH-001 | Implemented | ABI v1, managed wrapper, lifecycle tests and caller-owned UTF-8 buffer. Cargo check with tests compiled. Lifecycle, missing DLL and incompatible ABI checks passed. |
 | SET-001 | Implemented | Theme, refresh rate and SQLite v1. Release build passed. Runtime and restart checks pending. |
 | PERF-001, OVR-001/003 | Implemented | GetSystemTimes deltas, GlobalMemoryStatusEx and GetTickCount64. Shared samples with local time and gaps. Release build passed, comparison pending. |
 | OVR-004, NET-001/002, PWR-001, STO-001, PERF-004 | In progress | Rust reports battery, AC, volumes, interface counters, addresses and up to 4096 processes ordered by memory. Overview shows the most active adapter and GPU. Provider checks pending. |
@@ -483,3 +483,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.9.1 | 2026-12-17 | Distinguish games with matching executable names, bound saved playtime and test serialization. |
 | 0.10.0 | 2026-12-17 | Add M5 preview packaging and per-user install and rollback scripts. |
 | 0.10.1 | 2026-12-17 | Add WinUI navigation and shutdown smoke test. All five Rust Release tests passed. |
+| 0.10.2 | 2026-12-17 | Restore missing compiled views and PRI at publish. Packaged launch, navigation, resize, close, reinstall, same-version rollback and uninstall passed. Both missing DLL and ABI 404 tests passed. |

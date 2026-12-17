@@ -6,6 +6,7 @@ using namespace System.Windows.Automation
 param(
     [Parameter(Mandatory)][string] $Exe,
     [switch] $Resize,
+    [ValidateSet('Missing','Incompatible')][string] $EngineError,
     [ValidateRange(5,120)][int] $TimeoutSeconds = 25
 )
 
@@ -88,6 +89,18 @@ try {
         $window.FindFirst([TreeScope]::Descendants, $loaded)
     }
     Assert-NexusPage 'Overview'
+    if ($EngineError) {
+        $pattern = if ($EngineError -eq 'Missing') { 'Engine missing' } else { 'Engine ABI 404' }
+        $null = Wait-NexusState 'actionable engine failure' {
+            $messages = $window.FindAll([TreeScope]::Descendants, [Condition]::TrueCondition)
+            foreach ($element in $messages) {
+                if ($element.Current.Name -like "*$pattern*nexus_engine.dll*") { return $true }
+            }
+        }
+        Select-NexusPage 'Settings'
+        Write-Output "PASS $EngineError native DLL"
+        return
+    }
     foreach ($page in @('Performance','Power','Devices','Audio','Display','Network',
                         'Gaming','Storage','Automation','Settings','Overview')) {
         Select-NexusPage $page
