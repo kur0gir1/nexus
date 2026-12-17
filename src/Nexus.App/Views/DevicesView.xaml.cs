@@ -18,6 +18,9 @@ public sealed partial class DevicesView : UserControl
     }
 
     public string Summary => Model.Summary;
+    internal DeviceRow[] Rows => Model.Rows;
+    public int AlertThreshold => Model.Journal.Threshold;
+    public bool AlertsEnabled => Model.Journal.Alerts;
     public string Status => Model.Status;
     public event Action? Changed { add => Model.Changed += value; remove => Model.Changed -= value; }
     public event Action<string>? LowBattery { add => Model.LowBattery += value; remove => Model.LowBattery -= value; }

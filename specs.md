@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.8.0 |
+| Specification version | 0.9.0 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -430,7 +430,7 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | M1 | In progress | Hardware capability verification pending. |
 | M2 | In progress | Integrating independent providers. |
 | M3 | Planned | Vendor capability-dependent. |
-| M4 | Planned | Feasibility and safety review required. |
+| M4 | In progress | Session tracking and local alert rules. No audio processing or automatic changes to system profiles. |
 | M5 | Planned | Packaging decision pending. |
 | ARCH-001 | Implemented | ABI v1, managed wrapper, lifecycle tests and caller-owned UTF-8 buffer. Cargo check with tests compiled. Runtime checks pending integration. |
 | SET-001 | Implemented | Theme, refresh rate and SQLite v1. Release build passed. Runtime and restart checks pending. |
@@ -447,6 +447,8 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | SET-004 export | Implemented | User-selected local JSON file, only versions, observation time, error and inventory counts. |
 | STO-001/002 | Implemented | Drive counters plus MSFT_Volume, cancellable read-only folder analysis. Runtime checks pending. |
 | NET-001/002 | Implemented | Adapter readings, DNS lookup or one ICMP request to a user-provided destination, five-second deadline. No automatic probes. |
+| GAME-001/003 | Implemented for playtime | Up to 32 executable identities by filename and hashed path. Count consecutive observations, no FPS provider. |
+| AUTO-001–004 | Implemented | Opt-in local alerts, power conditions, cooldown, per-session status. No arbitrary commands or changes to OS settings. |
 
 For a partial milestone, add a per-requirement status row here with ID, status, actual evidence and remaining work; do not duplicate the requirement text.
 
@@ -477,3 +479,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.7.0 | 2026-12-17 | Integrate SET-002–004 opt-ins and local diagnostic export. |
 | 0.7.1 | 2026-12-17 | Integrate STO-001/002 with user-selected folders. |
 | 0.8.0 | 2026-12-17 | Connect NET-001 and add explicit NET-002 diagnostics. Suppress tray for UI smoke runs. |
+| 0.9.0 | 2026-12-17 | Add game session tracking and opt-in local notifications. |

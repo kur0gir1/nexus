@@ -41,9 +41,14 @@ public sealed partial class MainWindow : Window
         pages["Power"] = new PowerView();
         pages["Display"] = new DisplayView();
         pages["Audio"] = new AudioView();
+        await ActivityMonitor.Current.StartAsync(Warn);
+        if (closing) return;
+        pages["Gaming"] = new GamingView(WinRT.Interop.WindowNative.GetWindowHandle(this));
+        pages["Automation"] = new AutomationView();
         sampler = new Sampler(DispatcherQueue, preferences, (sample, error) =>
         {
             dashboard.Update(sample, error);
+            ActivityMonitor.Current.Observe(sample);
             Stamp.Text = dashboard.Updated;
         });
         sampler.Start();
@@ -54,6 +59,7 @@ public sealed partial class MainWindow : Window
         devices.Changed += () =>
         {
             overview.UpdateDevices(devices.Summary);
+            ActivityMonitor.Current.ObserveDevices(devices.Rows.Select(row => row.Device), devices.AlertThreshold, devices.AlertsEnabled);
             if (background && !tray.TryShow(devices.Summary)) Restore();
         };
         devices.LowBattery += message =>
@@ -99,6 +105,7 @@ public sealed partial class MainWindow : Window
         await Task.Yield();
         if (sampler != null) await sampler.StopAsync();
         if (devices != null) await devices.StopAsync();
+        await ActivityMonitor.Current.StopAsync();
         await preferences.FlushAsync();
         AppWindow.Closing -= OnClosing;
         Close();

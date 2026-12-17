@@ -31,3 +31,5 @@ await ControlChecks.RunAsync();
 Console.WriteLine("PASS hardware controls");
 await StorageChecks.RunAsync();
 Console.WriteLine("PASS storage analysis");
+RuleChecks.Run();
+Console.WriteLine("PASS game and automation rules");
