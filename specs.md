@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.6.0 |
+| Specification version | 0.6.1 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -442,6 +442,7 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | DSP-002 | Deferred | No reliable timed rollback test on target displays. |
 | PWR-001/002, AUD-001 | Implemented | Battery capacity, Windows plans, Core Audio endpoints, multimedia defaults and confirmed volume/mute changes. Controls need live validation. |
 | PERF-002–004 | Implemented | Adapter-wide memory, load, 60 samples and process search by PID or name. Temperature unavailable. Release compile passed, live values pending. |
+| AUD-002 | Implemented | Local preset editor per endpoint. Definitions do not process audio. |
 
 For a partial milestone, add a per-requirement status row here with ID, status, actual evidence and remaining work; do not duplicate the requirement text.
 
@@ -468,3 +469,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.4.0 | 2026-12-17 | Integrate DEV-001–007, OVR-002 and history controls for SET-004. |
 | 0.5.0 | 2026-12-17 | Integrate power, audio and display pages with ADR-011. |
 | 0.6.0 | 2026-12-17 | Add PERF-002–004 process search and graphics counters. |
+| 0.6.1 | 2026-12-17 | Add AUD-002 EQ preset definitions. |

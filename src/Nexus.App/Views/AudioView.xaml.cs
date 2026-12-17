@@ -16,13 +16,14 @@ public sealed partial class AudioView : UserControl
         Unloaded += (_, _) => Model.Stop();
     }
 
-    private void DeviceChanged(object sender, SelectionChangedEventArgs e)
+    private async void DeviceChanged(object sender, SelectionChangedEventArgs e)
     {
         Details.Visibility = Devices.SelectedItem is null ? Visibility.Collapsed : Visibility.Visible;
         if (Devices.SelectedItem is not AudioEndpoint endpoint) return;
         if (!ReferenceEquals(endpoint, Model.Selected)) Model.Select(endpoint);
         if (endpoint.Volume.HasValue) Level.Value = Math.Round(endpoint.Volume.Value);
         Mute.IsChecked = endpoint.Muted;
+        await Editor.Model.LoadAsync(endpoint.PresetKey);
     }
 
     private async void Apply(object sender, RoutedEventArgs e)
