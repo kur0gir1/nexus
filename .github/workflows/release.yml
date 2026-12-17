@@ -105,7 +105,7 @@ jobs:
           "STAGE_DIR=$stage" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Generate build provenance attestations
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             ${{ env.STAGE_DIR }}/NEXUS-Setup-win-x64.exe
