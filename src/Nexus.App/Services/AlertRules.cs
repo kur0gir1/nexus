@@ -108,4 +108,3 @@ public sealed class AlertRules
         results[trigger] = $"{DateTimeOffset.UtcNow.LocalDateTime:T}  ·  {result}";
     }
 }
-

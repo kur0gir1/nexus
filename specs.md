@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.9.0 |
+| Specification version | 0.9.1 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -480,3 +480,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.7.1 | 2026-12-17 | Integrate STO-001/002 with user-selected folders. |
 | 0.8.0 | 2026-12-17 | Connect NET-001 and add explicit NET-002 diagnostics. Suppress tray for UI smoke runs. |
 | 0.9.0 | 2026-12-17 | Add game session tracking and opt-in local notifications. |
+| 0.9.1 | 2026-12-17 | Distinguish games with matching executable names, bound saved playtime and test serialization. |
