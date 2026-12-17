@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.2.3 |
+| Specification version | 0.2.4 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Scaffold — implementation not yet verified |
@@ -87,6 +87,8 @@ These decisions establish the baseline. Exact Windows App SDK, .NET and Rust ver
 **ADR-009 (OPEN-001/002).** Start with an unpackaged x64 executable, Windows App SDK 1.8.260921001 deployed with the app and .NET 10 installed separately. This enables local execution without package registration. Target Windows SDK 26100 APIs with a 22000 minimum contract. Older builds remain untested. Revisit MSIX for distribution and startup integration. Lock NuGet and Cargo graphs and record the Rust build version in the setup guide.
 
 **ADR-010 (SET-001, DEV-001–004).** Keep WinRT device access and per-user SQLite persistence in C# services. This avoids crossing the ABI for permission UI and settings. Keep one database owner and use Rust for machine telemetry. Use separate branches after the dependency commit, integrate the foundation first, then run the full suite after integration as requested by the owner.
+
+**ADR-011 (PERF-002).** Use the already locked windows 0.62.2 bindings directly for DXGI and Performance Data Helper. The sysinfo GPU wrapper reports dedicated usage for the calling process, which would understate system-wide memory use. Join counter instances to DXGI by LUID, aggregate per-process load per engine, and report the busiest valid engine. Omit unsupported counters and vendor temperatures.
 
 ### 3.1 Logical architecture
 
@@ -432,6 +434,7 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | PERF-001, OVR-001 | Implemented | GetSystemTimes deltas, GlobalMemoryStatusEx physical memory and GetTickCount64 uptime providers. Cargo check with tests compiled. Runtime checks pending integration. |
 | NET-001/002, PWR-001, STO-001 | In progress | Read-only providers for connection status, addresses when available, counter rates, battery, AC and volume capacity. Health and diagnostics require separate providers. Cargo check with tests compiled. Runtime checks pending integration. |
 | PERF-004 | Implemented | Read-only process names, PIDs and available CPU and memory for up to 4096 entries ordered by memory. Cargo check with tests compiled. Runtime checks pending integration. |
+| PERF-002, OVR-004 | In progress | DXGI inventory and adapter-wide PDH dedicated and shared usage, busiest engine load on physical node 0. Temperature unavailable. Clippy passed. Cargo check with tests compiled. Runtime checks pending integration. |
 
 For a partial milestone, add a per-requirement status row here with ID, status, actual evidence and remaining work; do not duplicate the requirement text.
 
@@ -455,3 +458,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.2.1 | 2026-12-17 | PERF-001, OVR-001 — GetSystemTimes deltas, GlobalMemoryStatusEx physical memory and GetTickCount64 uptime providers. |
 | 0.2.2 | 2026-12-17 | NET-001/002, PWR-001, STO-001 — Read-only providers for connection status, addresses when available, counter rates, battery, AC and volume capacity. Health and diagnostics require separate providers. |
 | 0.2.3 | 2026-12-17 | PERF-004 — Read-only process names, PIDs and available CPU and memory for up to 4096 entries ordered by memory. |
+| 0.2.4 | 2026-12-17 | PERF-002, OVR-004 — DXGI inventory and adapter-wide PDH dedicated and shared usage, busiest engine load on physical node 0. Temperature unavailable. Clippy passed. |

@@ -1,3 +1,4 @@
+mod graphics;
 mod machine;
 mod processes;
 mod resources;
@@ -12,7 +13,7 @@ struct Snapshot {
     total_bytes: Option<u64>,
     used_bytes: Option<u64>,
     uptime_seconds: Option<u64>,
-    gpus: Vec<()>,
+    gpus: Vec<graphics::Gpu>,
     processes: Vec<processes::Process>,
     networks: Vec<resources::Network>,
     drives: Vec<resources::Drive>,
@@ -23,6 +24,7 @@ struct Snapshot {
 #[derive(Default)]
 pub struct Engine {
     output: Vec<u8>,
+    gpu_query: Option<graphics::Query>,
     system: Option<sysinfo::System>,
     interfaces: resources::Interfaces,
     previous: Option<machine::Times>,
@@ -43,6 +45,7 @@ impl Engine {
             Some(rows) => data.processes = rows,
             None => data.errors.push("Process list unavailable"),
         }
+        graphics::collect(&mut data, &mut self.gpu_query);
         self.output.clear();
         serde_json::to_writer(&mut self.output, &data).ok()?;
         Some(&self.output)
