@@ -5,7 +5,7 @@ using Nexus.App.Services;
 
 namespace Nexus.App.ViewModels;
 
-public sealed record DeviceRow(Peripheral Device, string LastSeen, string History, string Warning);
+public sealed record DeviceRow(Peripheral Device, string Battery, string LastSeen, string History, string Warning);
 
 public sealed class DevicesViewModel : ObservableObject
 {
@@ -126,7 +126,7 @@ public sealed class DevicesViewModel : ObservableObject
             var seen = Journal.Seen.TryGetValue(d.Id, out var last)
                 ? $"Last seen {last.LocalDateTime:g}" : "No connection recorded";
             bool low = d.Levels.Any(l => l.Percent <= Journal.Threshold);
-            return new DeviceRow(d, seen, Journal.History(d.Id), low ? "Low battery" : "");
+            return new DeviceRow(d, Journal.BatteryText(d), seen, Journal.History(d.Id), low ? "Low battery" : "");
         }).ToArray();
         OnPropertyChanged(nameof(Rows));
         OnPropertyChanged(nameof(Status));

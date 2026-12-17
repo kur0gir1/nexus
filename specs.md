@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.1.3 |
+| Specification version | 0.1.4 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Scaffold — implementation not yet verified |
@@ -424,9 +424,9 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 |---|---|---|
 | M0 | In progress | ARCH-001 scaffold. Windows 11 x64 build 26300, SDK 26100, Visual Studio 18 Community, .NET 10.0.302 and Rust 1.99.1 MSVC. Empty projects only. |
 | M1 | In progress | Hardware capability verification pending. |
-| DEV-001–004, DEV-007 | In progress | BluetoothProvider compiles as a library. Paired Windows Classic and LE endpoints grouped by container, Windows battery property and GATT 180F/2A19. Only connected LE devices use GATT, with unknown permission deferred to explicit refresh. No physical battery or reconnect verification yet. |
+| DEV-001–004, DEV-007 | Implemented | Paired Windows Classic and LE endpoints grouped by container, Windows battery property and GATT 180F/2A19. Only connected LE devices use GATT, with unknown permission deferred to explicit refresh. Component names require SIG descriptors or explicit labels. Windows property times show when NEXUS observed the value. No physical battery or reconnect verification yet. |
 | M2 | Planned | Depends on M0/M1. |
-| DEV-005–006 | In progress | LocalStore key devices.v1 holds up to 1,024 observations, saved on change or hourly, last-seen times and alert state. Default 7 days, selectable 1/7/30. Per-component alerts default off. Re-arm after five percentage points of recovery and a 30-minute cooldown. UI integration and tests pending. |
+| DEV-005–006 | Implemented | LocalStore key devices.v1 holds up to 1,024 observations, saved on change or hourly, last-seen times and alert state. Default 7 days, selectable 1/7/30. Per-component alerts default off. Re-arm after five percentage points of recovery and a 30-minute cooldown. Shell integration and tests pending. |
 | M3 | Planned | Vendor capability-dependent. |
 | M4 | Planned | Feasibility and safety review required. |
 | M5 | Planned | Packaging decision pending. |
@@ -451,3 +451,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.1.1 | 2026-12-17 | Prepare ARCH-001, SET-001 and DEV-001–004. Record the toolchain and ADR-009/010. |
 | 0.1.2 | 2026-12-17 | Add DEV-001–004/007 Windows Bluetooth provider and deterministic checks. The host has a Bluetooth radio but no present peripheral nodes in the initial PnP inventory. |
 | 0.1.3 | 2026-12-17 | Add DEV-005/006 bounded device journal and alerts. Use in-process WinRT polling with a 25-second budget, 60-second cadence and exponential failure backoff to eight minutes. |
+| 0.1.4 | 2026-12-17 | Add DEV-001–007 WinUI device cards, refresh, local preferences, recent history and confirmed clearing. Devices view and checks built as libraries against the shell's LocalStore. End-to-end tests pending. |

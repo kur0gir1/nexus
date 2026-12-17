@@ -15,7 +15,7 @@ public sealed class BatteryJournal
     public void Prune(DateTimeOffset now)
     {
         if (RetentionDays is not (1 or 7 or 30)) RetentionDays = 7;
-        Threshold = Math.Clamp(Threshold, 5, 50);
+        Threshold = Math.Clamp(Threshold / 5, 1, 10) * 5;
         var cutoff = now.AddDays(-RetentionDays);
         Samples = Samples.Where(s => s?.Reading is { } r && BatteryLevel.Valid(r.Percent)
                 && r.ObservedAt >= cutoff && r.ObservedAt <= now)
@@ -69,5 +69,13 @@ public sealed class BatteryJournal
         var history = Samples.Where(x => x.DeviceId == id).Select(x => x.Reading.Detail)
             .TakeLast(12).Reverse();
         return history.Any() ? string.Join(Environment.NewLine, history) : "No readings saved";
+    }
+
+    public string BatteryText(Peripheral device)
+    {
+        if (device.State == BatteryState.Available) return device.BatteryText;
+        var previous = Samples.LastOrDefault(s => s.DeviceId == device.Id)?.Reading;
+        return previous == null ? device.BatteryText :
+            $"{device.BatteryText}  ·  Last saved {previous.Detail}";
     }
 }

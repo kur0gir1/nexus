@@ -38,6 +38,8 @@ public static class DeviceChecks
             return journal.Observe([reading], time).Count;
         }
         Check(Observe(0, 20) == 1 && Observe(1, 20) == 0, "one threshold alert");
+        Check(journal.BatteryText(device).Contains("Last saved Left 20%") &&
+            journal.BatteryText(device).Contains(now.LocalDateTime.ToString("g")), "timestamped stale reading");
         Check(journal.Samples.Count == 1, "deduplicate unchanged samples");
         Check(Observe(2, 23) == 0 && Observe(40, 19) == 0, "ignore fluctuations");
         Check(Observe(41, 25) == 0 && Observe(42, 19) == 1, "recovery re-arms");

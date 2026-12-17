@@ -48,8 +48,11 @@ public sealed record Peripheral(string Id, string Name, string Kind, string Tran
     public static string Summary(IReadOnlyList<Peripheral> devices)
     {
         var connected = devices.Where(x => x.Connected == true).ToArray();
+        int unknown = devices.Count(x => x.Connected == null);
+        string count = unknown == 0 ? $"{connected.Length} connected" :
+            $"{connected.Length} connected, {unknown} unknown";
         var levels = connected.Where(x => x.Levels.Length > 0 && x.State == BatteryState.Available)
             .Select(x => $"{x.Name} {string.Join(", ", x.Levels.Select(l => l.Label))}");
-        return string.Join("  ·  ", new[] { $"{connected.Length} connected" }.Concat(levels));
+        return string.Join("  ·  ", new[] { count }.Concat(levels));
     }
 }
