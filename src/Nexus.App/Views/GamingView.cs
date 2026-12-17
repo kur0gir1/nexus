@@ -9,7 +9,13 @@ public sealed partial class GamingView : UserControl
 {
     private readonly ActivityMonitor monitor = ActivityMonitor.Current;
     private readonly StackPanel list = new() { Spacing = 10 };
+    private readonly StackPanel discoveredPanel = new() { Spacing = 8 };
+    private readonly TextBlock scanStatus = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly Button scanButton = new() { Content = "Scan PC for games", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+    private readonly Button addAllButton = new() { Content = "Add all found", IsEnabled = false };
     private readonly Dictionary<TrackedGame, TextBlock> labels = new();
+    private DiscoveredGame[] discovered = [];
+    private bool autoScanned;
 
     public GamingView(IntPtr hwnd)
     {
@@ -29,16 +35,93 @@ public sealed partial class GamingView : UserControl
             catch (Exception) { message.Text = "Couldn’t open this file. Choose an accessible local .exe."; }
             finally { add.IsEnabled = monitor.Ready; }
         };
+
+        scanButton.Click += async (_, _) => await RunScanAsync();
+        addAllButton.Click += (_, _) =>
+        {
+            int added = 0;
+            foreach (var g in discovered)
+                if (monitor.Register(g.ExecutablePath) == null) added++;
+            scanStatus.Text = added > 0 ? $"Added {added} game(s) to your library." : "All discovered games are already registered (or library limit reached).";
+            RenderDiscovered();
+        };
+
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { scanButton, add, addAllButton } };
         Content = new ScrollViewer
         {
-            Content = new StackPanel { Spacing = 14, Padding = new Thickness(0,0,0,24), Children = {
+            Content = new StackPanel { Spacing = 14, Padding = new Thickness(0,0,12,24), Children = {
                 new TextBlock { Text = "Game library", Style = (Style)Application.Current.Resources["SubtitleTextBlockStyle"] },
-                new TextBlock { Text = "Choose the game executable directly. NEXUS counts time while the selected executable is running and monitoring is active. It stores the file name, a hash of its path and elapsed time locally.", TextWrapping = TextWrapping.Wrap },
-                add, message, list
+                new TextBlock { Text = "Automatically discover games from Steam, Epic Games, Xbox, and Riot Games, or choose any local .exe. NEXUS tracks playtime and applies optional power profiles on launch.", TextWrapping = TextWrapping.Wrap },
+                actions, message, list,
+                new TextBlock { Text = "Discovered on this PC", Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"], Margin = new Thickness(0,8,0,0) },
+                scanStatus, discoveredPanel
             }}
         };
-        Loaded += (_, _) => { add.IsEnabled = monitor.Ready; monitor.Changed += Refresh; Refresh(); };
+        Loaded += async (_, _) =>
+        {
+            add.IsEnabled = monitor.Ready;
+            scanButton.IsEnabled = monitor.Ready;
+            monitor.Changed += Refresh;
+            Refresh();
+            if (!autoScanned && monitor.Ready && !Environment.GetCommandLineArgs().Contains("--smoke-test"))
+            {
+                autoScanned = true;
+                await RunScanAsync();
+            }
+        };
         Unloaded += (_, _) => monitor.Changed -= Refresh;
+    }
+
+    private async Task RunScanAsync()
+    {
+        scanButton.IsEnabled = addAllButton.IsEnabled = false;
+        scanStatus.Text = "Scanning Steam, Epic Games, Xbox, and Riot Games libraries…";
+        try
+        {
+            discovered = await GameScanner.ScanAsync(CancellationToken.None);
+            AppLog.Current.Write("Gaming", $"Auto-scan found {discovered.Length} installed game(s)");
+            RenderDiscovered();
+        }
+        catch { scanStatus.Text = "Could not complete game scan."; }
+        finally { scanButton.IsEnabled = monitor.Ready; }
+    }
+
+    private void RenderDiscovered()
+    {
+        discoveredPanel.Children.Clear();
+        var unregistered = discovered.Where(d => !monitor.Games.Any(g => g.Identity == d.Identity)).ToArray();
+        addAllButton.IsEnabled = monitor.Ready && unregistered.Length > 0;
+        scanStatus.Text = discovered.Length == 0
+            ? "No installed games detected in Steam, Epic Games, Xbox, or Riot libraries."
+            : unregistered.Length == 0
+                ? $"Found {discovered.Length} game(s) — all are already in your library."
+                : $"Found {discovered.Length} game(s) ({unregistered.Length} ready to add):";
+        foreach (var item in unregistered.Take(32))
+        {
+            var addOne = new Button { Content = "Add" };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(addOne, $"Add {item.Title}");
+            addOne.Click += (_, _) =>
+            {
+                var err = monitor.Register(item.ExecutablePath);
+                if (err != null) scanStatus.Text = err;
+                RenderDiscovered();
+            };
+            var grid = new Grid { ColumnSpacing = 12 };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var info = new StackPanel
+            {
+                Spacing = 2,
+                Children = {
+                    new TextBlock { Text = item.Title, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap },
+                    new TextBlock { Text = $"{item.Source}  ·  {Path.GetFileName(item.ExecutablePath)}", Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] }
+                }
+            };
+            Grid.SetColumn(addOne, 1);
+            grid.Children.Add(info);
+            grid.Children.Add(addOne);
+            discoveredPanel.Children.Add(new Border { Style = (Style)Application.Current.Resources["Surface"], Child = grid });
+        }
     }
 
     private void Refresh()
@@ -83,7 +166,11 @@ public sealed partial class GamingView : UserControl
                     var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = $"Remove {title}?",
                         Content = "This deletes saved playtime and stops tracking this entry. Your files stay in place.",
                         CloseButtonText = "Cancel", PrimaryButtonText = "Remove", DefaultButton = ContentDialogButton.Close };
-                    if (await dialog.ShowAsync() == ContentDialogResult.Primary) monitor.Remove(game);
+                    if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+                    {
+                        monitor.Remove(game);
+                        RenderDiscovered();
+                    }
                 };
                 list.Children.Add(new Border { Style = (Style)Application.Current.Resources["Surface"],
                     Child = new StackPanel { Spacing = 8, Children = {
@@ -93,7 +180,7 @@ public sealed partial class GamingView : UserControl
             }
         }
         if (list.Children.Count == 0)
-            list.Children.Add(new TextBlock { Text = monitor.Ready ? "No games registered." : "Monitoring unavailable." });
+            list.Children.Add(new TextBlock { Text = monitor.Ready ? "No games registered yet. Use Scan PC for games above." : "Monitoring unavailable." });
         foreach (var (game, label) in labels)
         {
             var duration = TimeSpan.FromMilliseconds(game.Milliseconds);

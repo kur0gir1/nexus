@@ -1,7 +1,7 @@
 #requires -Version 7.2
 [CmdletBinding()]
 param(
-    [string]$Version = '0.11.1',
+    [string]$Version = '0.12.0',
     [string]$OutputDir = '',
     [switch]$PromptOutputDir
 )

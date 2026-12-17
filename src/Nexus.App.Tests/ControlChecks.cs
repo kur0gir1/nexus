@@ -74,6 +74,31 @@ public static class ControlChecks
         var best = UpdateService.ParseLatestRelease(relJson);
         Check(best is { Tag: "v0.12.0", InstallerBytes: 200 }, "Select newest release with verified assets");
 
+        Check(GameScanner.AcfField("\"name\"\t\t\"Hades\"\n\"installdir\"\t\"Hades\"", "installdir") == "Hades", "Steam ACF parse");
+        Check(GameScanner.IsHelperExecutable("UnityCrashHandler64.exe") && !GameScanner.IsHelperExecutable("Hades.exe"), "Game helper exe filter");
+
+        var eqPreset = new EqPreset("Bass", 0, [new EqBand { Filter = 1, Frequency = 65, Gain = 6, Q = 0.7 }]);
+        Check(AudioEnhancementService.EffectivePreamp(eqPreset, true) == -6, "Anti-clipping auto preamp");
+        string apoText = AudioEnhancementService.FormatApoConfig("Headphones", eqPreset, false, true, false);
+        Check(apoText.Contains("Device: Headphones") && apoText.Contains("Preamp: -6 dB") && apoText.Contains("Filter: ON LSC Fc 65 Hz Gain 6 dB Q 0.7"), "APO filter format");
+        string apoBypass = AudioEnhancementService.FormatApoConfig("Headphones", eqPreset, true, true, true);
+        Check(!apoBypass.Contains("Filter:") && apoBypass.Contains("Bypassed"), "APO bypass format");
+        var peaceParsed = AudioEnhancementService.ParsePeacePreset("Zero 2", "[General]\nPreAmp=-3.5\n[Frequencies]\nFrequency1=60\nFrequency2=1000\n[Gains]\nGain1=4.5\nGain2=-1.5\n[Qualities]\nQuality1=1.2\nQuality2=1.41\n");
+        Check(peaceParsed is { Name: "Zero 2", Preamp: -3.5, Bands.Length: 2 } && peaceParsed.Bands[0].Frequency == 60 && peaceParsed.Bands[0].Gain == 4.5, "Peace preset import");
+
+        var stateDir = Directory.CreateTempSubdirectory("nexus-state-");
+        try
+        {
+            var store = new LocalStore(Path.Combine(stateDir.FullName, "state.db"));
+            var st1 = new AppState(store);
+            await st1.UpdateAsync(s => s with { LastPage = "Audio", Width = 1280, Height = 820, SelectedGpu = "RTX 3050", TaskbarBatteries = false });
+            await st1.FlushAsync();
+            var st2 = new AppState(new LocalStore(Path.Combine(stateDir.FullName, "state.db")));
+            await st2.LoadAsync();
+            Check(st2.Data is { LastPage: "Audio", Width: 1280, Height: 820, SelectedGpu: "RTX 3050", TaskbarBatteries: false }, "AppState persistence");
+        }
+        finally { stateDir.Delete(true); }
+
         var logDir = Directory.CreateTempSubdirectory("nexus-log-");
         try
         {

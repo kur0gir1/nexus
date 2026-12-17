@@ -12,7 +12,16 @@ public sealed partial class AudioView : UserControl
     public AudioView()
     {
         InitializeComponent();
-        Loaded += async (_, _) => await Model.RefreshAsync();
+        Loaded += async (_, _) =>
+        {
+            await Model.RefreshAsync();
+            var savedId = AppState.Current.Data.SelectedAudioEndpoint;
+            if (!string.IsNullOrEmpty(savedId))
+            {
+                var match = Model.Endpoints.FirstOrDefault(ep => ep.Id == savedId);
+                if (match != null) Devices.SelectedItem = match;
+            }
+        };
         Unloaded += (_, _) => Model.Stop();
     }
 
@@ -21,8 +30,11 @@ public sealed partial class AudioView : UserControl
         Details.Visibility = Devices.SelectedItem is null ? Visibility.Collapsed : Visibility.Visible;
         if (Devices.SelectedItem is not AudioEndpoint endpoint) return;
         if (!ReferenceEquals(endpoint, Model.Selected)) Model.Select(endpoint);
+        _ = AppState.Current.UpdateAsync(s => s with { SelectedAudioEndpoint = endpoint.Id });
         if (endpoint.Volume.HasValue) Level.Value = Math.Round(endpoint.Volume.Value);
         Mute.IsChecked = endpoint.Muted;
+        Editor.EndpointName = endpoint.Name;
+        Editor.RefreshEngineStatus();
         await Editor.Model.LoadAsync(endpoint.PresetKey);
     }
 

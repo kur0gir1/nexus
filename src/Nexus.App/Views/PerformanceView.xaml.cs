@@ -32,13 +32,23 @@ public sealed partial class PerformanceView : UserControl
         {
             adapters = names;
             Graphics.ItemsSource = names;
-            if (names.Length > 0) Graphics.SelectedIndex = 0;
+            if (names.Length > 0)
+            {
+                var saved = AppState.Current.Data.SelectedGpu;
+                int idx = saved != null ? Array.IndexOf(names, saved) : -1;
+                Graphics.SelectedIndex = idx >= 0 ? idx : 0;
+            }
         }
         RenderGpu();
         ShowProcesses();
     }
 
-    private void GraphicsChanged(object sender, SelectionChangedEventArgs args) => RenderGpu();
+    private void GraphicsChanged(object sender, SelectionChangedEventArgs args)
+    {
+        if (Graphics.SelectedItem is string gpuName)
+            _ = AppState.Current.UpdateAsync(s => s with { SelectedGpu = gpuName });
+        RenderGpu();
+    }
 
     private void RenderGpu()
     {

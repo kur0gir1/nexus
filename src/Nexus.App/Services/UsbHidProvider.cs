@@ -170,12 +170,12 @@ public sealed class UsbHidProvider
                 rsp[0] = 0x00;
                 if (!HidD_GetFeature(handle, rsp, rsp.Length))
                     return new(id, name, kind, transport, true, BatteryState.Error, []);
-                var (online, percent) = ParseRongYuanBattery(rsp);
+                var (online, percent, charging) = ParseRongYuanBattery(rsp);
                 if (online == false)
-                    return new(id, name, kind, transport, false, BatteryState.Disconnected, []);
+                    return new(id, name, kind, transport, false, BatteryState.Asleep, []);
                 if (percent is int value)
                     return new(id, name, kind, transport, true, BatteryState.Available,
-                        [new("Battery", value, DateTimeOffset.UtcNow, "2.4 GHz HID")]);
+                        [new("Battery", value, DateTimeOffset.UtcNow, "2.4 GHz HID", charging)]);
                 return new(id, name, kind, transport, true, BatteryState.Error, []);
             }
             finally { CloseHandle(handle); }
@@ -204,17 +204,17 @@ public sealed class UsbHidProvider
             var rsp = new byte[target.InputLength];
             int read = await stream.ReadAsync(rsp, timeout.Token);
             if (read < 64)
-                return new(id, name, kind, transport, false, BatteryState.Disconnected, []);
+                return new(id, name, kind, transport, false, BatteryState.Asleep, []);
             var (online, percent, charging) = ParseYinchenBattery(rsp);
             if (online == false)
-                return new(id, name, kind, transport, false, BatteryState.Disconnected, []);
+                return new(id, name, kind, transport, false, BatteryState.Asleep, []);
             if (percent is int value)
                 return new(id, name, kind, transport, true, BatteryState.Available,
-                    [new("Battery", value, DateTimeOffset.UtcNow, charging ? "2.4 GHz HID (Charging)" : "2.4 GHz HID")]);
+                    [new("Battery", value, DateTimeOffset.UtcNow, "2.4 GHz HID", charging)]);
             return new(id, name, kind, transport, true, BatteryState.Error, []);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
-        catch (OperationCanceledException) { return new(id, name, kind, transport, false, BatteryState.Disconnected, []); }
+        catch (OperationCanceledException) { return new(id, name, kind, transport, false, BatteryState.Asleep, []); }
         catch (UnauthorizedAccessException) { return new(id, name, kind, transport, true, BatteryState.Denied, []); }
         catch (Exception) { return new(id, name, kind, transport, true, BatteryState.Error, []); }
     }
@@ -256,12 +256,13 @@ public sealed class UsbHidProvider
         return mouse && !keyboard ? "Mouse" : keyboard && !mouse ? "Keyboard" : "Peripheral";
     }
 
-    public static (bool? Online, int? Percent) ParseRongYuanBattery(ReadOnlySpan<byte> report)
+    public static (bool? Online, int? Percent, bool Charging) ParseRongYuanBattery(ReadOnlySpan<byte> report)
     {
-        if (report.Length < 65 || report[0] != 0x00) return (null, null);
-        if (report[5] == 0) return (false, null);
+        if (report.Length < 65 || report[0] != 0x00) return (null, null, false);
+        if (report[5] == 0) return (false, null, false);
         int level = report[2];
-        return BatteryLevel.Valid(level) ? (true, level) : (null, null);
+        bool charging = report[3] != 0;
+        return BatteryLevel.Valid(level) ? (true, level, charging) : (null, null, false);
     }
 
     public static (bool? Online, int? Percent, bool Charging) ParseYinchenBattery(ReadOnlySpan<byte> report)

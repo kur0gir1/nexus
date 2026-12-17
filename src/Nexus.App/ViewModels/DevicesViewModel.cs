@@ -28,6 +28,10 @@ public sealed class DevicesViewModel : ObservableObject
     public string Status { get; private set; } = "Reading Bluetooth and 2.4 GHz USB devices…";
     public string StoreStatus { get; private set; } = "";
     public DeviceRow[] Rows { get; private set; } = [];
+    public DeviceRow[] HidRows { get; private set; } = [];
+    public DeviceRow[] BluetoothRows { get; private set; } = [];
+    public string HidSummary => HidRows.Length == 0 ? "No 2.4 GHz or USB HID receivers detected." : $"{HidRows.Length} connected receiver(s)";
+    public string BluetoothSummary => BluetoothRows.Length == 0 ? "No paired Bluetooth devices found." : $"{BluetoothRows.Length} paired device(s)";
     public bool Ready { get; private set; }
     public bool CanRefresh { get; private set; }
 
@@ -144,9 +148,18 @@ public sealed class DevicesViewModel : ObservableObject
             var seen = Journal.Seen.TryGetValue(d.Id, out var last)
                 ? $"Last seen {last.LocalDateTime:g}" : "No connection recorded";
             bool low = d.Levels.Any(l => l.Percent <= Journal.Threshold);
-            return new DeviceRow(d, Journal.BatteryText(d), seen, Journal.History(d.Id), low ? "Low battery" : "");
+            string badge = d.State == BatteryState.Asleep ? "Asleep"
+                : d.Levels.Any(l => l.Charging) ? "Charging"
+                : low ? "Low battery" : "";
+            return new DeviceRow(d, Journal.BatteryText(d), seen, Journal.History(d.Id), badge);
         }).ToArray();
+        HidRows = Rows.Where(r => r.Device.IsHid).ToArray();
+        BluetoothRows = Rows.Where(r => !r.Device.IsHid).ToArray();
         OnPropertyChanged(nameof(Rows));
+        OnPropertyChanged(nameof(HidRows));
+        OnPropertyChanged(nameof(BluetoothRows));
+        OnPropertyChanged(nameof(HidSummary));
+        OnPropertyChanged(nameof(BluetoothSummary));
         OnPropertyChanged(nameof(Status));
         OnPropertyChanged(nameof(StoreStatus));
         OnPropertyChanged(nameof(CanRefresh));

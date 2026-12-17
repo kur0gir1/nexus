@@ -4,19 +4,31 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Nexus.App.Services;
 using Nexus.App.Views;
+using Windows.UI.ViewManagement;
 
 namespace Nexus.App;
 
 public sealed partial class MainWindow : Window
 {
     private readonly Preferences preferences = new(LocalStore.Current);
+    private readonly UISettings uiSettings = new();
+    private readonly EventWaitHandle? restoreSignal;
+    private readonly CancellationTokenSource restoreCts = new();
     private readonly Dictionary<string, FrameworkElement> pages = new();
+    private bool readyForStateSave;
 
-    public MainWindow()
+    public MainWindow(EventWaitHandle? instanceEvent = null)
     {
+        restoreSignal = instanceEvent;
         InitializeComponent();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBar);
+        ApplyTheme(ElementTheme.Default);
+        uiSettings.ColorValuesChanged += (_, _) =>
+        {
+            if (preferences.Theme == ElementTheme.Default)
+                DispatcherQueue.TryEnqueue(() => ApplyTheme(ElementTheme.Default));
+        };
         Root.ActualThemeChanged += (_, _) => UpdateCaption();
         UpdateCaption();
         if (MicaController.IsSupported()) SystemBackdrop = new MicaBackdrop();
@@ -24,6 +36,37 @@ public sealed partial class MainWindow : Window
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1140, 790));
         Root.Loaded += Start;
         AppWindow.Closing += OnClosing;
+        StartRestoreListener();
+    }
+
+    private void StartRestoreListener()
+    {
+        if (restoreSignal == null) return;
+        _ = Task.Run(() =>
+        {
+            var handles = new WaitHandle[] { restoreSignal, restoreCts.Token.WaitHandle };
+            while (!restoreCts.IsCancellationRequested)
+            {
+                if (WaitHandle.WaitAny(handles) == 0)
+                    DispatcherQueue.TryEnqueue(Restore);
+            }
+        });
+    }
+
+    private ElementTheme ResolveSystemTheme()
+    {
+        try
+        {
+            var bg = uiSettings.GetColorValue(UIColorType.Background);
+            return (bg.R + bg.G + bg.B) < 384 ? ElementTheme.Dark : ElementTheme.Light;
+        }
+        catch { return ElementTheme.Dark; }
+    }
+
+    private void ApplyTheme(ElementTheme requested)
+    {
+        Root.RequestedTheme = requested == ElementTheme.Default ? ResolveSystemTheme() : requested;
+        UpdateCaption();
     }
 
     private void UpdateCaption()
@@ -37,14 +80,17 @@ public sealed partial class MainWindow : Window
     private async void Start(object sender, RoutedEventArgs e)
     {
         Root.Loaded -= Start;
+        bool smoke = Environment.GetCommandLineArgs().Contains("--smoke-test");
         try { await preferences.LoadAsync(); }
         catch (Exception) { Warn("Couldn’t load local settings. Using defaults."); }
+        await AppState.Current.LoadAsync();
         if (closing) return;
-        Root.RequestedTheme = preferences.Theme;
+        ApplyTheme(preferences.Theme);
+        if (!smoke) RestoreWindowBounds();
         AppLog.Current.Write("App", $"Started ({(ElevationService.IsElevated() ? "Administrator" : "Standard user")})");
-        tray = new TrayService(this, Restore, () => { exitRequested = true; Close(); });
-        pages["Settings"] = new SettingsView(preferences, theme => Root.RequestedTheme = theme, Warn,
-            SetBackground, SetStartMinimized, RequestExitForElevation, ExportAsync, ExportLogAsync);
+        tray = new TrayService(this, Restore, () => { Restore(); NavigateTo("Devices"); }, () => { exitRequested = true; Close(); });
+        pages["Settings"] = new SettingsView(preferences, ApplyTheme, Warn,
+            SetBackground, SetStartMinimized, SetTaskbarBatteries, RequestExitForElevation, ExportAsync, ExportLogAsync);
         var overview = new OverviewView(dashboard);
         pages["Overview"] = overview;
         pages["Network"] = new NetworkView(dashboard);
@@ -64,15 +110,15 @@ public sealed partial class MainWindow : Window
             Stamp.Text = dashboard.Updated;
         });
         sampler.Start();
-        Nav.SelectedItem = Home;
         devices = new DevicesView();
         pages["Devices"] = devices;
         overview.EnableDevices(() => Nav.SelectedItem = DevicesItem);
         devices.Changed += () =>
         {
             overview.UpdateDevices(devices.Summary);
-            ActivityMonitor.Current.ObserveDevices(devices.Rows.Select(row => row.Device), devices.AlertThreshold, devices.AlertsEnabled);
-            if (background && !tray.TryShow(devices.Summary)) Restore();
+            var list = devices.Rows.Select(row => row.Device).ToArray();
+            ActivityMonitor.Current.ObserveDevices(list, devices.AlertThreshold, devices.AlertsEnabled);
+            UpdateTaskbarStatus(devices.Summary, list);
         };
         devices.LowBattery += message =>
         {
@@ -80,8 +126,31 @@ public sealed partial class MainWindow : Window
             if (background) tray.TryNotify("Low battery", message);
         };
         overview.UpdateDevices(devices.Summary);
+        readyForStateSave = !smoke;
+        NavigateTo(!smoke && !string.IsNullOrEmpty(AppState.Current.Data.LastPage) ? AppState.Current.Data.LastPage! : "Overview");
         try { await devices.StartAsync(LocalStore.Current); }
-        catch (Exception) { Warn("Couldn’t start Bluetooth monitoring. Try Refresh in Devices."); }
+        catch (Exception) { Warn("Couldn’t start device monitoring. Try Refresh in Devices."); }
+    }
+
+    private void RestoreWindowBounds()
+    {
+        var s = AppState.Current.Data;
+        try
+        {
+            AppWindow.Resize(new Windows.Graphics.SizeInt32(s.Width, s.Height));
+            if (s.X is int x and >= -3200 and <= 7680 && s.Y is int y and >= -2160 and <= 4320)
+                AppWindow.Move(new Windows.Graphics.PointInt32(x, y));
+            if (s.Maximized && AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter p)
+                p.Maximize();
+        }
+        catch { }
+    }
+
+    private void NavigateTo(string page)
+    {
+        if (page == "Settings") { Nav.SelectedItem = Nav.SettingsItem; return; }
+        var item = Nav.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(i => string.Equals(i.Tag as string, page, StringComparison.OrdinalIgnoreCase));
+        Nav.SelectedItem = item ?? Home;
     }
 
     private void Navigate(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
@@ -90,6 +159,7 @@ public sealed partial class MainWindow : Window
         if (page is null || !pages.TryGetValue(page, out var view)) return;
         Heading.Text = page;
         Body.Content = view;
+        if (readyForStateSave) _ = AppState.Current.UpdateAsync(s => s with { LastPage = page });
     }
 
     private void Warn(string message)
@@ -113,6 +183,24 @@ public sealed partial class MainWindow : Window
             return;
         }
         closing = true;
+        if (readyForStateSave)
+        {
+            bool max = AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter p &&
+                p.State == Microsoft.UI.Windowing.OverlappedPresenterState.Maximized;
+            var size = AppWindow.Size;
+            var pos = AppWindow.Position;
+            await AppState.Current.UpdateAsync(s => s with
+            {
+                Width = max ? s.Width : Math.Clamp(size.Width, 640, 7680),
+                Height = max ? s.Height : Math.Clamp(size.Height, 480, 4320),
+                X = max ? s.X : pos.X,
+                Y = max ? s.Y : pos.Y,
+                Maximized = max
+            });
+            await AppState.Current.FlushAsync();
+        }
+        restoreCts.Cancel();
+        restoreSignal?.Dispose();
         tray?.Dispose();
         Nav.IsEnabled = false;
         await Task.Yield();
@@ -126,4 +214,3 @@ public sealed partial class MainWindow : Window
         Close();
     }
 }
-

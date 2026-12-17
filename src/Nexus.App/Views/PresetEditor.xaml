@@ -3,14 +3,30 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:Nexus.App.ViewModels">
     <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
-        <StackPanel Spacing="10">
-            <TextBlock Text="EQ presets" Style="{ThemeResource SubtitleTextBlockStyle}"/>
-            <TextBlock Text="Save filter definitions for this device. Audio processing is unavailable." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+        <StackPanel Spacing="12">
+            <TextBlock Text="Windows Audio Enhancement EQ" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+            <TextBlock x:Name="EngineStatus" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" AutomationProperties.LiveSetting="Polite"/>
+            <StackPanel Orientation="Horizontal" Spacing="16">
+                <ToggleSwitch x:Name="BypassToggle" Header="Bypass EQ (0 dB)" Toggled="BypassChanged"/>
+                <ToggleSwitch x:Name="AntiClipToggle" Header="Auto-preamp anti-clipping" IsOn="True"/>
+                <ToggleSwitch x:Name="AllDevicesToggle" Header="Apply to all outputs" IsOn="True"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Name="ApplyLiveButton" Content="Apply live to Windows Audio" Click="ApplyLive" Style="{ThemeResource AccentButtonStyle}"/>
+                <Button x:Name="RestoreApoButton" Content="Restore previous config" Click="RestoreApo"/>
+                <Button Content="Windows Sound settings" Click="OpenSoundSettings"/>
+            </StackPanel>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <ComboBox x:Name="BuiltInPicker" Header="FxSound / built-in profiles" PlaceholderText="Load a built-in profile"
+                          DisplayMemberPath="Name" HorizontalAlignment="Stretch" SelectionChanged="BuiltInChanged"/>
+                <ComboBox Grid.Column="1" x:Name="PeacePicker" Header="Import Peace GUI preset (.peace)" PlaceholderText="Import from Equalizer APO"
+                          HorizontalAlignment="Stretch" SelectionChanged="PeaceImportChanged"/>
+            </Grid>
             <TextBlock Text="{x:Bind Model.Status, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
             <StackPanel Spacing="12" Visibility="{x:Bind Model.Ready, Mode=OneWay}">
                 <Grid ColumnSpacing="10">
                     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <ComboBox x:Name="Presets" PlaceholderText="Choose a preset" AutomationProperties.Name="Saved presets" HorizontalAlignment="Stretch"
+                    <ComboBox x:Name="Presets" PlaceholderText="Choose a saved preset" AutomationProperties.Name="Saved presets" HorizontalAlignment="Stretch"
                         ItemsSource="{x:Bind Model.Saved, Mode=OneWay}" DisplayMemberPath="Name" SelectionChanged="PresetChanged"/>
                     <Button Grid.Column="1" Content="New" Click="NewPreset"/>
                 </Grid>
@@ -43,7 +59,7 @@
                 </ItemsControl>
                 <Button Content="Add band" Click="AddBand"/>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Content="Save preset" Click="SavePreset" Style="{ThemeResource AccentButtonStyle}"/>
+                    <Button Content="Save preset" Click="SavePreset"/>
                     <Button Content="Delete" Click="DeletePreset"/>
                 </StackPanel>
             </StackPanel>

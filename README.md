@@ -16,12 +16,12 @@ NEXUS is a lightweight, local-first, native Windows 11 control center built with
 | **Overview** | Live CPU utilization, physical RAM, system uptime, active GPU/network summary, internal battery, and connected wireless peripherals. |
 | **Performance** | 60-sample CPU/RAM/GPU trend charts, DXGI/PDH GPU load & memory, NVIDIA NVML GPU temperature (when `nvml.dll` is present), searchable process list, and user-confirmed process termination. |
 | **Power** | Laptop battery health/capacity/AC status, confirmed Windows power plan switching, and isolated Lenovo LOQ/Legion WMI thermal mode & fan/charge readouts/controls when supported. |
-| **Devices** | Paired Bluetooth Classic/LE battery monitoring (Windows properties + GATT `0x180F`/`0x2A19`), 2.4 GHz USB/HID peripheral battery adapters (verified read-only Akko/RongYuan `0x3151` keyboards & Akko/Yinchen `0x38EE` mice + wireless dongle discovery), battery history, low-battery alerts with hysteresis, and Windows Bluetooth actions. |
-| **Audio** | Active input/output endpoints, defaults, confirmed volume/mute controls, and per-endpoint EQ preset definitions *(saved definitions; system-wide APO processing is not yet implemented)*. |
+| **Devices** | Separate **2.4 GHz & USB HID** and **Bluetooth** sections, live Charging and Asleep states, verified read-only Akko/RongYuan `0x3151` keyboard & Akko/Yinchen `0x38EE` mouse battery adapters, BLE GATT `0x180F`/`0x2A19`, battery history, low-battery alerts, and live per-device battery badges on the Windows taskbar. |
+| **Audio** | Active input/output endpoints, defaults, confirmed volume/mute controls, and real-time system-wide **Windows Audio Enhancement EQ** via Equalizer APO (`.peace` preset import, FxSound-style built-in profiles, auto-preamp anti-clipping, 0 dB bypass, and config backup/restore). |
 | **Display** | Connected monitors, resolutions, refresh modes, internal WMI & external DDC/CI brightness controls, and confirmed display mode switching with 15-second automatic rollback. |
 | **Network** | Live adapter throughput, local IPs, on-demand DNS/ICMP diagnostics, and opt-in bounded local network discovery. |
 | **Storage** | Drive capacity, volume health, cancellable read-only folder size analysis, and confirmed reversible temp-file cleanup (Recycle Bin). |
-| **Gaming** | Opt-in playtime tracking for registered `.exe` files with optional per-game power/brightness profile apply & exit restore. |
+| **Gaming** | Automatic read-only game discovery (Steam, Epic Games, Xbox, Riot Games), opt-in playtime tracking, and per-game power profile apply & exit restore. |
 | **Automation** | Opt-in declarative rules triggered by power source, device connection/low battery, or game sessions—supporting local alerts and verified safe actions with loop/conflict guards. |
 | **Settings** | System/Light/Dark theme, sampling rate, tray background mode, launch at Windows sign-in, start minimized, optional UAC elevation (`Restart as administrator`), opt-in GitHub Releases update check & SHA-256-verified installer download, persistent activity logs (view/export/clear), and privacy-safe diagnostic export. |
 

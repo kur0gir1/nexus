@@ -1,44 +1,60 @@
+using Nexus.App.Models;
+
 namespace Nexus.App;
 
 public sealed partial class MainWindow
 {
     private Services.TrayService? tray;
     private bool background, exitRequested;
-    private bool launchInTray = Environment.GetCommandLineArgs().Contains("--background");
-    private bool startMinimized;
+    private bool taskbarBatteries = true;
+    private bool launchInBackground = Environment.GetCommandLineArgs().Contains("--background");
+    private bool startupMinimizeApplied;
 
     private bool SetBackground(bool enabled)
     {
         if (closing || tray == null || Environment.GetCommandLineArgs().Contains("--smoke-test")) return false;
         background = enabled && tray.TryShow(devices?.Summary ?? "NEXUS");
-        if (!background) tray.Hide();
+        if (!background) tray.HideMain();
         if (enabled && !background) Warn("Can’t create a tray icon. NEXUS will exit when closed.");
-        ApplyInitialMinimize();
+        ApplyStartupMinimizeIfNeeded();
         return background;
     }
 
-    private void SetStartMinimized(bool enabled)
+    private void SetStartMinimized(bool enabled, bool initialLoad)
     {
-        startMinimized = enabled;
-        ApplyInitialMinimize();
+        // Only apply minimize behavior on app startup—never vanish when the user flips the toggle in Settings.
+        if (!initialLoad || startupMinimizeApplied || !enabled) return;
+        ApplyStartupMinimizeIfNeeded(forceStartMinimized: true);
     }
 
-    private void ApplyInitialMinimize()
+    private void ApplyStartupMinimizeIfNeeded(bool forceStartMinimized = false)
     {
-        if (closing || Environment.GetCommandLineArgs().Contains("--smoke-test")) return;
-        if (!launchInTray && !startMinimized) return;
-        launchInTray = false;
-        startMinimized = false;
-        if (background) HideToTray();
+        if (closing || startupMinimizeApplied || Environment.GetCommandLineArgs().Contains("--smoke-test")) return;
+        if (!launchInBackground && !forceStartMinimized) return;
+        startupMinimizeApplied = true;
+        if (launchInBackground && background)
+        {
+            HideToTray();
+        }
         else if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)
+        {
+            // Keep manual launches visible on the taskbar when minimized so the app never appears to crash/close.
             presenter.Minimize();
+        }
     }
 
-    private void RequestExitForElevation()
+    private void SetTaskbarBatteries(bool enabled)
     {
-        Services.AppLog.Current.Write("App", "Restarting with administrator privileges");
-        exitRequested = true;
-        Close();
+        taskbarBatteries = enabled;
+        if (devices != null)
+            UpdateTaskbarStatus(devices.Summary, devices.Rows.Select(r => r.Device).ToArray());
+    }
+
+    private void UpdateTaskbarStatus(string summary, Peripheral[] list)
+    {
+        if (closing || tray == null || Environment.GetCommandLineArgs().Contains("--smoke-test")) return;
+        if (background && !tray.TryShow(summary)) Restore();
+        tray.UpdateDeviceIcons(taskbarBatteries ? list : []);
     }
 
     private void HideToTray()
@@ -52,7 +68,17 @@ public sealed partial class MainWindow
         if (closing) return;
         if (sampler != null) sampler.Background = false;
         AppWindow.Show();
+        if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter &&
+            presenter.State == Microsoft.UI.Windowing.OverlappedPresenterState.Minimized)
+            presenter.Restore();
         Activate();
+    }
+
+    private void RequestExitForElevation()
+    {
+        Services.AppLog.Current.Write("App", "Exiting for elevation or update installer");
+        exitRequested = true;
+        Close();
     }
 
     private async Task ExportAsync()

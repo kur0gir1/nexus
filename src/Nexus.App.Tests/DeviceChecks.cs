@@ -55,14 +55,22 @@ public static class DeviceChecks
         var ryOnline = new byte[65];
         ryOnline[2] = 0x45;
         ryOnline[5] = 0x01;
-        Check(UsbHidProvider.ParseRongYuanBattery(ryOnline) == (true, 69), "RongYuan online battery");
+        Check(UsbHidProvider.ParseRongYuanBattery(ryOnline) == (true, 69, false), "RongYuan online battery");
+        ryOnline[3] = 0x01;
+        Check(UsbHidProvider.ParseRongYuanBattery(ryOnline) == (true, 69, true), "RongYuan charging battery");
         var ryOffline = new byte[65];
         ryOffline[2] = 0x45;
-        Check(UsbHidProvider.ParseRongYuanBattery(ryOffline) == (false, null), "RongYuan offline must not report live percent");
+        Check(UsbHidProvider.ParseRongYuanBattery(ryOffline) == (false, null, false), "RongYuan offline must not report live percent");
         var ryInvalid = new byte[65];
         ryInvalid[2] = 150;
         ryInvalid[5] = 1;
-        Check(UsbHidProvider.ParseRongYuanBattery(ryInvalid) == (null, null), "RongYuan out-of-range percent");
+        Check(UsbHidProvider.ParseRongYuanBattery(ryInvalid) == (null, null, false), "RongYuan out-of-range percent");
+
+        var asleepDev = new Peripheral("hid-1", "Akko Mouse", "Mouse", "2.4 GHz USB", false, BatteryState.Asleep, []);
+        Check(asleepDev.IsHid && asleepDev.Connection == "Asleep" && TrayService.FormatDeviceTip(asleepDev).Contains("Asleep"), "Asleep device state and taskbar tooltip");
+        var chargingDev = new Peripheral("hid-2", "Akko KB", "Keyboard", "2.4 GHz USB", true, BatteryState.Available,
+            [new("Battery", 81, now, "2.4 GHz HID", Charging: true)]);
+        Check(TrayService.FormatDeviceTip(chargingDev).Contains("81% · Charging"), "Charging taskbar tooltip");
 
         var ycOnline = new byte[64];
         ycOnline[0] = 0x04; ycOnline[3] = 0x1A; ycOnline[4] = 0x06; ycOnline[8] = 0x51; ycOnline[9] = 0x00;

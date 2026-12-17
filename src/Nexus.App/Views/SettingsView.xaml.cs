@@ -7,8 +7,8 @@ namespace Nexus.App.Views;
 public sealed partial class SettingsView : UserControl
 {
     public SettingsView(Preferences preferences, Action<ElementTheme> apply, Action<string> warn,
-        Func<bool, bool> setBackground, Action<bool> setStartMinimized, Action exitForElevation,
-        Func<Task> export, Func<Task> exportLog)
+        Func<bool, bool> setBackground, Action<bool, bool> setStartMinimized, Action<bool> setTaskbarBatteries,
+        Action exitForElevation, Func<Task> export, Func<Task> exportLog)
     {
         InitializeComponent();
         ThemePicker.SelectedIndex = (int)preferences.Theme;
@@ -93,11 +93,23 @@ public sealed partial class SettingsView : UserControl
             {
                 bool minimized = await LocalStore.Current.ReadAsync("start_minimized") == "true";
                 MinimizedToggle.IsOn = minimized;
-                setStartMinimized(minimized);
+                setStartMinimized(minimized, true);
             }
             catch (Exception) { warn("Start minimized setting unavailable."); }
             MinimizedToggle.IsEnabled = true;
             MinimizedToggle.Toggled += MinimizedChanged;
+
+            bool showBatteries = AppState.Current.Data.TaskbarBatteries;
+            TaskbarBatteriesToggle.IsOn = showBatteries;
+            setTaskbarBatteries(showBatteries);
+            TaskbarBatteriesToggle.IsEnabled = true;
+            TaskbarBatteriesToggle.Toggled += async (_, _) =>
+            {
+                bool on = TaskbarBatteriesToggle.IsOn;
+                setTaskbarBatteries(on);
+                await AppState.Current.UpdateAsync(s => s with { TaskbarBatteries = on });
+                AppLog.Current.Write("Settings", $"Taskbar battery icons {(on ? "enabled" : "disabled")}");
+            };
 
             try
             {

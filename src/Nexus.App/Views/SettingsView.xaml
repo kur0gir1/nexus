@@ -26,7 +26,8 @@
      <ToggleSwitch x:Name="BackgroundToggle" IsEnabled="False" Header="Keep monitoring in the system tray when I close NEXUS"/>
      <ToggleSwitch x:Name="StartupToggle" Header="Start NEXUS when I sign in" IsEnabled="False"/>
      <ToggleSwitch x:Name="MinimizedToggle" Header="Start NEXUS minimized" IsEnabled="False"/>
-     <TextBlock Text="When tray mode is enabled, starting minimized hides NEXUS to the system tray (15-second background polling). Otherwise it starts minimized on the taskbar. Use Exit on the tray icon to stop monitoring." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+     <ToggleSwitch x:Name="TaskbarBatteriesToggle" Header="Show wireless device batteries on the taskbar" IsEnabled="False"/>
+     <TextBlock Text="Sign-in launches hide to tray when tray mode is on. Manual launches minimize to the taskbar when Start minimized is on. Clicking any taskbar battery badge opens Devices." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
     </StackPanel>
    </Border>
    <Border Style="{StaticResource Surface}">

@@ -1,18 +1,20 @@
 namespace Nexus.App.Models;
 
-public enum BatteryState { Available, Unsupported, Disconnected, Denied, NeedsAccess, Error, Stale, UnknownConnection }
+public enum BatteryState { Available, Unsupported, Disconnected, Denied, NeedsAccess, Error, Stale, UnknownConnection, Asleep }
 
-public sealed record BatteryLevel(string Component, int Percent, DateTimeOffset ObservedAt, string Provider)
+public sealed record BatteryLevel(string Component, int Percent, DateTimeOffset ObservedAt, string Provider, bool Charging = false)
 {
     public static bool Valid(int percent) => percent is >= 0 and <= 100;
-    public string Label => $"{Component} {Percent}%";
+    public string Label => Charging ? $"{Component} {Percent}% · Charging" : $"{Component} {Percent}%";
     public string Detail => $"{Label}  ·  {ObservedAt.LocalDateTime:g}  ·  {Provider}";
 }
 
 public sealed record Peripheral(string Id, string Name, string Kind, string Transport, bool? Connected,
     BatteryState State, BatteryLevel[] Levels)
 {
-    public string Connection => Connected switch
+    public bool IsHid => Id.StartsWith("hid-", StringComparison.OrdinalIgnoreCase);
+
+    public string Connection => State == BatteryState.Asleep ? "Asleep" : Connected switch
     {
         true => "Connected", false => "Disconnected", _ => "Connection unknown"
     };
@@ -22,6 +24,7 @@ public sealed record Peripheral(string Id, string Name, string Kind, string Tran
     public string BatteryText => State switch
     {
         BatteryState.Available => string.Join(Environment.NewLine, Levels.Select(x => x.Detail)),
+        BatteryState.Asleep => "Asleep · receiver connected",
         BatteryState.Unsupported => "Battery reporting unsupported",
         BatteryState.Disconnected => "No live reading",
         BatteryState.NeedsAccess => "Refresh to request battery access",
@@ -48,11 +51,14 @@ public sealed record Peripheral(string Id, string Name, string Kind, string Tran
     public static string Summary(IReadOnlyList<Peripheral> devices)
     {
         var connected = devices.Where(x => x.Connected == true).ToArray();
+        int asleep = devices.Count(x => x.State == BatteryState.Asleep);
         int unknown = devices.Count(x => x.Connected == null);
-        string count = unknown == 0 ? $"{connected.Length} connected" :
-            $"{connected.Length} connected, {unknown} unknown";
+        var parts = new List<string> { $"{connected.Length} connected" };
+        if (asleep > 0) parts.Add($"{asleep} asleep");
+        if (unknown > 0) parts.Add($"{unknown} unknown");
         var levels = connected.Where(x => x.Levels.Length > 0 && x.State == BatteryState.Available)
             .Select(x => $"{x.Name} {string.Join(", ", x.Levels.Select(l => l.Label))}");
-        return string.Join("  ·  ", new[] { count }.Concat(levels));
+        var asleepNames = devices.Where(x => x.State == BatteryState.Asleep).Select(x => $"{x.Name} Asleep");
+        return string.Join("  ·  ", new[] { string.Join(", ", parts) }.Concat(levels).Concat(asleepNames));
     }
 }
