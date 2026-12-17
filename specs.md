@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.10.2 |
+| Specification version | 0.10.3 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -382,9 +382,9 @@ Do not build all modules in parallel by default. Complete M0 before M1 integrati
 
 ### 9.1 P0 acceptance criteria
 
-- [ ] A documented Windows x64 build produces a working WinUI application and matching Rust DLL.
+- [x] A documented Windows x64 build produces a working WinUI application and matching Rust DLL.
 - [ ] Startup and graceful shutdown work without administrator privileges.
-- [ ] Native ABI incompatibility and initialization errors are handled without unexplained crashes.
+- [x] Native ABI incompatibility and initialization errors are handled without unexplained crashes.
 - [ ] CPU utilization, memory and uptime update using real system data; compare with Windows system tools accounting for differing sampling windows.
 - [ ] Bluetooth enumeration identifies actual devices and their connection states.
 - [ ] Battery percentage is validated on at least one accessible supported peripheral; unsupported or absent hardware is explicitly reported, not marked passed.
@@ -426,7 +426,7 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 
 | Milestone | Status | Evidence / blocker |
 |---|---|---|
-| M0 | Implemented | ARCH-001 scaffold. Windows 11 x64 build 26300, SDK 26100, Visual Studio 18 Community, .NET 10.0.302 and Rust 1.99.1 MSVC. Release solution compiled with the native DLL. Startup tests pending. |
+| M0 | Implemented | ARCH-001 scaffold. Windows 11 x64 build 26300, SDK 26100, Visual Studio 18 Community, .NET 10.0.302 and Rust 1.99.1 MSVC. Release build, Rust/managed tests, UI smoke, resize, close and missing/ABI-404 tests passed (see `tests/integration/windows.md`). Standard-user (non-elevated) and visual restart checks remain. |
 | M1 | In progress | Hardware capability verification pending. |
 | M2 | In progress | Integrating independent providers. |
 | M3 | Planned | Vendor capability-dependent. |
@@ -441,12 +441,12 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | DSP-001 | Implemented | Active display paths and driver modes via user32, integer Hz. Multi-display checks pending. |
 | DSP-002 | Deferred | No reliable timed rollback test on target displays. |
 | PWR-001/002, AUD-001 | Implemented | Battery capacity, Windows plans, Core Audio endpoints, multimedia defaults and confirmed volume/mute changes. Controls need live validation. |
-| PERF-002–004 | Implemented | Adapter-wide memory, load, 60 samples and process search by PID or name. Temperature unavailable. Release compile passed, live values pending. |
+| PERF-002–004 | Implemented | Adapter-wide memory, load, 60 samples (`Trend.xaml`), dashboard bounds/search checks and live DXGI/PDH GPU reading observed in `EngineChecks`. Temperature unavailable. Side-by-side live validation pending. |
 | AUD-002 | Implemented | Local preset editor per endpoint. Definitions do not process audio. |
 | SET-002/003 | Implemented | Tray close and Windows sign-in disabled by default. On opt-in, HKCU Run starts the current executable and the tray reduces sample frequency to 15 seconds. Needs real opt-in test. |
 | SET-004 export | Implemented | User-selected local JSON file, only versions, observation time, error and inventory counts. |
 | STO-001/002 | Implemented | Drive counters plus MSFT_Volume, cancellable read-only folder analysis. Runtime checks pending. |
-| NET-001/002 | Implemented | Adapter readings, DNS lookup or one ICMP request to a user-provided destination, five-second deadline. No automatic probes. |
+| NET-001/002 | Implemented | Adapter readings, DNS lookup or one ICMP request to a user-provided destination, five-second deadline. Loopback DNS/ping and invalid-host checks passed in `DashboardChecks`. No automatic probes. |
 | GAME-001/003 | Implemented for playtime | Up to 32 executable identities by filename and hashed path. Count consecutive observations, no FPS provider. |
 | AUTO-001–004 | Implemented | Opt-in local alerts, power conditions, cooldown, per-session status. No arbitrary commands or changes to OS settings. |
 
@@ -484,3 +484,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.10.0 | 2026-12-17 | Add M5 preview packaging and per-user install and rollback scripts. |
 | 0.10.1 | 2026-12-17 | Add WinUI navigation and shutdown smoke test. All five Rust Release tests passed. |
 | 0.10.2 | 2026-12-17 | Restore missing compiled views and PRI at publish. Packaged launch, navigation, resize, close, reinstall, same-version rollback and uninstall passed. Both missing DLL and ABI 404 tests passed. |
+| 0.10.3 | 2026-12-17 | Move `Trend` chart to XAML theme resources, adjust `PerformanceView` grid sizing, add `DashboardChecks` (retention, stale state, process search, loopback diagnostics), add `README.md` and `tests/integration/windows.md`. Verified Release build, 5 Rust tests, all managed checks, `cargo fmt`, `cargo clippy`, and `-Desktop` UI smoke/ABI failure suite. |

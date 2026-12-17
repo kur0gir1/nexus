@@ -1,33 +1,21 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Shapes;
+
 using Nexus.App.ViewModels;
 using Windows.Foundation;
 
 namespace Nexus.App.Views;
 
-public sealed class Trend : Grid
+public sealed partial class Trend : UserControl
 {
-    private readonly Microsoft.UI.Xaml.Shapes.Path line = new() { StrokeThickness = 2 };
     private double?[] values = [];
 
     public Trend()
     {
-        Height = 58;
-        for (int i = 0; i < 3; i++)
-            Children.Add(new Border
-            {
-                Height = 1, Opacity = .25, Background = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
-                VerticalAlignment = (VerticalAlignment)i
-            });
-        line.Stroke = (Brush)Application.Current.Resources["AccentTextFillColorPrimaryBrush"];
-        Children.Add(line);
+        InitializeComponent();
         SizeChanged += (_, _) => Plot();
-        ActualThemeChanged += (_, _) => line.Stroke = (Brush)ResourcesForTheme();
     }
-
-    private object ResourcesForTheme() => Application.Current.Resources["AccentTextFillColorPrimaryBrush"];
 
     public void Show(IEnumerable<double?> data)
     {
@@ -53,6 +41,6 @@ public sealed class Trend : Grid
             }
             else segment.Points.Add(point);
         }
-        line.Data = geometry;
+        Trace.Data = geometry;
     }
 }

@@ -33,3 +33,4 @@ await StorageChecks.RunAsync();
 Console.WriteLine("PASS storage analysis");
 RuleChecks.Run();
 Console.WriteLine("PASS game and automation rules");
+await DashboardChecks.RunAsync();
