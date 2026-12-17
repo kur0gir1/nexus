@@ -1,0 +1,32 @@
+<UserControl x:Class="Nexus.App.Views.PowerView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel Spacing="14" Padding="0,0,12,24">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock Text="{x:Bind Model.Status, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                <Button Grid.Column="1" Content="Refresh" Command="{x:Bind Model.Refresh}"/>
+            </Grid>
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="System battery" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+                    <TextBlock Text="{x:Bind Model.Battery.Charge, Mode=OneWay}" TextWrapping="Wrap" Style="{ThemeResource TitleTextBlockStyle}"/>
+                    <TextBlock Text="{x:Bind Model.Battery.Source, Mode=OneWay}" TextWrapping="Wrap" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                    <TextBlock Text="{x:Bind Model.Battery.Capacity, Mode=OneWay}" TextWrapping="Wrap" LineHeight="24" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                </StackPanel>
+            </Border>
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Active Windows power plan" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+                    <TextBlock Text="{x:Bind Model.Current, Mode=OneWay}" TextWrapping="Wrap" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                    <StackPanel Spacing="10" Visibility="{x:Bind Model.CanChange, Mode=OneWay}">
+                        <ComboBox x:Name="Plans" Header="Switch to" PlaceholderText="Select a plan" DisplayMemberPath="Name"
+                            ItemsSource="{x:Bind Model.Alternatives, Mode=OneWay}" HorizontalAlignment="Stretch" SelectionChanged="SelectionChanged"/>
+                        <Button x:Name="SwitchPlan" Content="Change plan" Click="ChangePlan" IsEnabled="False"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

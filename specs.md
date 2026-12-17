@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.1.2 |
+| Specification version | 0.1.3 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Scaffold — implementation not yet verified |
@@ -427,6 +427,7 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | M2 | In progress | Isolated control modules under development. Integration follows M0/M1. |
 | DSP-001 | Implemented | C# user32 provider for Windows desktop modes and active monitor paths, with integer Hz precision. Library build succeeded. Integrated and multi-monitor checks pending. |
 | DSP-002 | Deferred | No reliable timed rollback test on the target displays yet. |
+| PWR-001/002 | Implemented | User refresh reads Windows aggregate battery capacity and power plans. Switching requires confirmation and a fresh plan check. Library build succeeded. Real hardware and switch tests pending. |
 | M3 | Planned | Vendor capability-dependent. |
 | M4 | Planned | Feasibility and safety review required. |
 | M5 | Planned | Packaging decision pending. |
@@ -450,3 +451,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.1.0 | 2026-12-17 | Initial product baseline: native architecture, wireless battery monitoring, module specifications, privacy and safety boundaries, milestone acceptance criteria and maintenance rules. |
 | 0.1.1 | 2026-12-17 | Prepare ARCH-001, SET-001 and DEV-001–004. Record the toolchain and ADR-009/010. |
 | 0.1.2 | 2026-12-17 | DSP-001/002 add read-only display inspection and defer changes pending rollback checks. |
+| 0.1.3 | 2026-12-17 | PWR-001/002 add WinRT battery report and Windows power scheme controls. |
