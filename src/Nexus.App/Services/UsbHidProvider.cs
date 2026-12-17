@@ -41,6 +41,7 @@ public sealed class UsbHidProvider
     [DllImport("hid.dll", CharSet = CharSet.Unicode)] private static extern bool HidD_GetSerialNumberString(IntPtr handle, StringBuilder buffer, int bytes);
     [DllImport("hid.dll", SetLastError = true)] private static extern bool HidD_SetFeature(IntPtr handle, byte[] report, int length);
     [DllImport("hid.dll", SetLastError = true)] private static extern bool HidD_GetFeature(IntPtr handle, byte[] report, int length);
+    [DllImport("hid.dll", SetLastError = true)] private static extern bool HidD_FlushQueue(IntPtr handle);
     [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern IntPtr SetupDiGetClassDevs(ref Guid guid, string? enumerator, IntPtr parent, uint flags);
     [DllImport("setupapi.dll", SetLastError = true)] private static extern bool SetupDiEnumDeviceInterfaces(IntPtr set, IntPtr info, ref Guid guid, uint index, ref InterfaceData data);
     [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern bool SetupDiGetDeviceInterfaceDetail(IntPtr set, ref InterfaceData data, IntPtr detail, int size, out int required, IntPtr info);
@@ -132,13 +133,13 @@ public sealed class UsbHidProvider
     }
 
     private static bool IsKnownBatteryInterface(Collection c) =>
-        (c.Vid == RongYuanVendor && c.Page == 0xFFFF && c.Usage == 0x0002 && c.FeatureLength >= 65) ||
+        (c.Vid == RongYuanVendor && c.Page == 0xFFFF && c.Usage == 0x0002 && c.FeatureLength >= 7) ||
         (c.Vid == YinchenVendor && c.Page == 0xFF1C && c.Usage == 0x0092 && c.InputLength >= 64 && c.OutputLength >= 64);
 
     private static async Task<Peripheral> ReadDeviceAsync(string id, string name, string kind, string transport,
         Collection[] items, CancellationToken token)
     {
-        var rongYuan = items.FirstOrDefault(c => c.Vid == RongYuanVendor && c.Page == 0xFFFF && c.Usage == 0x0002 && c.FeatureLength >= 65);
+        var rongYuan = items.FirstOrDefault(c => c.Vid == RongYuanVendor && c.Page == 0xFFFF && c.Usage == 0x0002 && c.FeatureLength >= 7);
         if (rongYuan != null)
             return ReadRongYuan(id, name, kind, transport, rongYuan);
 
@@ -153,24 +154,40 @@ public sealed class UsbHidProvider
     {
         try
         {
-            var handle = CreateFile(target.Path, GenericReadWrite, FileShareReadWrite, IntPtr.Zero, OpenExisting, 0, IntPtr.Zero);
+            // Open with 0 access first (feature-only, avoids exclusive conflicts with vendor drivers), falling back to RW.
+            var handle = CreateFile(target.Path, 0, FileShareReadWrite, IntPtr.Zero, OpenExisting, 0, IntPtr.Zero);
+            if (handle == new IntPtr(-1))
+                handle = CreateFile(target.Path, GenericReadWrite, FileShareReadWrite, IntPtr.Zero, OpenExisting, 0, IntPtr.Zero);
             if (handle == new IntPtr(-1))
                 return new(id, name, kind, transport, true, ErrorForLastWin32(), []);
             try
             {
-                // Read-only status poll (0xF7) with inverted-sum checksum byte (0x08) on 65-byte feature report.
-                var req = new byte[target.FeatureLength];
-                req[0] = 0x00;
-                req[1] = 0xF7;
-                req[8] = 0x08;
-                if (!HidD_SetFeature(handle, req, req.Length))
-                    return new(id, name, kind, transport, true, BatteryState.Error, []);
-                Thread.Sleep(60);
+                // RongYuan 0xF7 status poll: up to 3 attempts, waiting 20ms for receiver response.
                 var rsp = new byte[target.FeatureLength];
-                rsp[0] = 0x00;
-                if (!HidD_GetFeature(handle, rsp, rsp.Length))
-                    return new(id, name, kind, transport, true, BatteryState.Error, []);
-                var (online, percent, charging) = ParseRongYuanBattery(rsp);
+                bool gotReply = false;
+                for (int attempt = 0; attempt < 3; attempt++)
+                {
+                    if (attempt > 0) Thread.Sleep(100);
+                    var req = new byte[target.FeatureLength];
+                    req[0] = 0x00;
+                    req[1] = 0xF7;
+                    if (!HidD_SetFeature(handle, req, req.Length))
+                        return new(id, name, kind, transport, true, BatteryState.Error, []);
+                    Thread.Sleep(20);
+                    Array.Clear(rsp);
+                    rsp[0] = 0x00;
+                    if (HidD_GetFeature(handle, rsp, rsp.Length) && rsp.Length >= 7 &&
+                        (rsp[2] | rsp[3] | rsp[4] | rsp[5] | rsp[6]) != 0)
+                    {
+                        gotReply = true;
+                        break;
+                    }
+                }
+                if (!gotReply)
+                    return new(id, name, kind, transport, false, BatteryState.Asleep, []);
+
+                bool isMouse = kind.Equals("Mouse", StringComparison.OrdinalIgnoreCase);
+                var (online, percent, charging) = ParseRongYuanBattery(rsp, isMouse);
                 if (online == false)
                     return new(id, name, kind, transport, false, BatteryState.Asleep, []);
                 if (percent is int value)
@@ -192,26 +209,37 @@ public sealed class UsbHidProvider
             if (raw == new IntPtr(-1))
                 return new(id, name, kind, transport, true, ErrorForLastWin32(), []);
             using var handle = new SafeFileHandle(raw, true);
+            HidD_FlushQueue(raw);
             using var stream = new FileStream(handle, FileAccess.ReadWrite, target.InputLength, true);
-            // Read-only status query (0x1A) on 64-byte vendor HID collection FF1C:0092.
-            var req = new byte[target.OutputLength];
-            req[0] = 0x04;
-            req[3] = 0x1A;
-            req[4] = 0x06;
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-            timeout.CancelAfter(TimeSpan.FromMilliseconds(650));
-            await stream.WriteAsync(req, timeout.Token);
+            // Read-only checksummed status query (0x1A, payload 03 00 00 55) on 64-byte vendor HID collection FF1C:0092.
+            var req = BuildYinchenQuery(target.OutputLength);
             var rsp = new byte[target.InputLength];
-            int read = await stream.ReadAsync(rsp, timeout.Token);
-            if (read < 64)
-                return new(id, name, kind, transport, false, BatteryState.Asleep, []);
-            var (online, percent, charging) = ParseYinchenBattery(rsp);
-            if (online == false)
-                return new(id, name, kind, transport, false, BatteryState.Asleep, []);
-            if (percent is int value)
-                return new(id, name, kind, transport, true, BatteryState.Available,
-                    [new("Battery", value, DateTimeOffset.UtcNow, "2.4 GHz HID", charging)]);
-            return new(id, name, kind, transport, true, BatteryState.Error, []);
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                using var writeCts = CancellationTokenSource.CreateLinkedTokenSource(token);
+                writeCts.CancelAfter(TimeSpan.FromMilliseconds(300));
+                await stream.WriteAsync(req, writeCts.Token);
+
+                var deadline = Environment.TickCount64 + 400;
+                while (true)
+                {
+                    long remaining = deadline - Environment.TickCount64;
+                    if (remaining <= 0) break;
+                    using var readCts = CancellationTokenSource.CreateLinkedTokenSource(token);
+                    readCts.CancelAfter(TimeSpan.FromMilliseconds(remaining));
+                    int read;
+                    try { read = await stream.ReadAsync(rsp, readCts.Token); }
+                    catch (OperationCanceledException) when (!token.IsCancellationRequested) { break; }
+                    if (read < 10) continue;
+                    var (online, percent, charging) = ParseYinchenBattery(rsp);
+                    if (online == false)
+                        return new(id, name, kind, transport, false, BatteryState.Asleep, []);
+                    if (percent is int value)
+                        return new(id, name, kind, transport, true, BatteryState.Available,
+                            [new("Battery", value, DateTimeOffset.UtcNow, "2.4 GHz HID", charging)]);
+                }
+            }
+            return new(id, name, kind, transport, false, BatteryState.Asleep, []);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
         catch (OperationCanceledException) { return new(id, name, kind, transport, false, BatteryState.Asleep, []); }
@@ -256,18 +284,43 @@ public sealed class UsbHidProvider
         return mouse && !keyboard ? "Mouse" : keyboard && !mouse ? "Keyboard" : "Peripheral";
     }
 
-    public static (bool? Online, int? Percent, bool Charging) ParseRongYuanBattery(ReadOnlySpan<byte> report)
+    /// <summary>
+    /// Builds the checksummed 64-byte status request for Akko / Yinchen (0x38EE, FF1C:0092).
+    /// Frame: [0]=0x04, [1..2]=LE sum(bytes[3..end]), [3]=0x1A, [4]=0x03, [7]=0x55.
+    /// </summary>
+    public static byte[] BuildYinchenQuery(int length = 64)
     {
-        if (report.Length < 65 || report[0] != 0x00) return (null, null, false);
-        if (report[5] == 0) return (false, null, false);
-        int level = report[2];
-        bool charging = report[3] != 0;
-        return BatteryLevel.Valid(level) ? (true, level, charging) : (null, null, false);
+        var f = new byte[Math.Max(64, length)];
+        f[0] = 0x04;
+        f[3] = 0x1A;
+        f[4] = 0x03;
+        f[7] = 0x55;
+        uint sum = 0;
+        for (int i = 3; i < f.Length; i++) sum += f[i];
+        f[1] = (byte)(sum & 0xFF);
+        f[2] = (byte)((sum >> 8) & 0xFF);
+        return f;
     }
 
+    /// <summary>
+    /// Parses RongYuan 0xF7 status reply: [0]=0x00, [1]=ok, [2]=keyboard %, [3]=mouse %, [4]=kb offline, [5]=ms offline.
+    /// </summary>
+    public static (bool? Online, int? Percent, bool Charging) ParseRongYuanBattery(ReadOnlySpan<byte> report, bool mouseSlot = false)
+    {
+        if (report.Length < 7 || report[0] != 0x00) return (null, null, false);
+        bool offline = report[mouseSlot ? 5 : 4] != 0;
+        if (offline) return (false, null, false);
+        int level = report[mouseSlot ? 3 : 2];
+        if (level == 0) return (false, null, false);
+        return BatteryLevel.Valid(level) ? (true, level, false) : (null, null, false);
+    }
+
+    /// <summary>
+    /// Parses Akko / Yinchen 0x1A status reply: [0]=0x04, [3]=0x1A, [8]=battery %, [9]=charging flag.
+    /// </summary>
     public static (bool? Online, int? Percent, bool Charging) ParseYinchenBattery(ReadOnlySpan<byte> report)
     {
-        if (report.Length < 64 || report[0] != 0x04 || report[3] != 0x1A || report[4] != 0x06)
+        if (report.Length < 10 || report[0] != 0x04 || report[3] != 0x1A)
             return (null, null, false);
         int level = report[8];
         bool charging = report[9] != 0;

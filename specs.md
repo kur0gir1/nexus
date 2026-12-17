@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.12.2 |
+| Specification version | 0.12.3 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -493,3 +493,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.12.0 | 2026-12-17 | Fix system-default theme resolution (`UISettings` live listener) and `Start minimized` startup vanish bug; add single-instance window restore and persistent UI state (`AppState`); separate 2.4 GHz USB/HID and Bluetooth sections in Devices with Charging & Asleep states; add live per-device taskbar battery badges (`TrayService`); add automatic Steam/Epic/Xbox/Riot game discovery (`GameScanner`); add live Windows Audio Enhancement EQ via Equalizer APO (`AudioEnhancementService`) with `.peace` import, FxSound-style profiles, auto-preamp anti-clipping, bypass, and backup/restore. |
 | 0.12.1 | 2026-12-17 | Upgrade in-app updater to stream live download progress in Settings, run Inno Setup silently in place (`/SILENT /CLOSEAPPLICATIONS /DIR=... /update=1`) without wizard prompts, and auto-relaunch NEXUS after updating. |
 | 0.12.2 | 2026-12-17 | Replace overflow-tray numeric boxes with a native transparent Windows 11 taskbar battery strip (`TaskbarBatteryStrip`: Keyboard/Mouse/Headset Fluent icons + `%`, Windows 11 green charging battery+bolt, grayed-out `zZz` asleep state, auto-hide in fullscreen), and fix `AlertRules.ActionRunner` `[JsonIgnore]` so Gaming and Automation save reliably. |
+| 0.12.3 | 2026-12-17 | Apply BatteryHub (`Wireless-Device-Battery-Monitor`) architecture: parent `TaskbarBatteryStrip` directly to `Shell_TrayWnd` as `WS_CHILD \| WS_CLIPSIBLINGS` + `WS_EX_LAYERED` (native taskbar Z-order, Explorer restart recovery, `StepPastOtherWidgets`, `RecoverHorizontalWidgetX`, DWM accented-taskbar luminance check), fix RongYuan `0xF7` byte offsets (`[2]=kb%`, `[3]=ms%`, `[4]=kb offline`, `[5]=ms offline`, feature-only open, 3x retry), and add checksummed Akko/Yinchen `0x1A` query + `HidD_FlushQueue`. |

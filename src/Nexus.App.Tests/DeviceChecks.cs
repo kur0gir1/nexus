@@ -53,17 +53,19 @@ public static class DeviceChecks
         Check(journal.Samples.Count == 0 && journal.Alerts, "clear preserves preferences");
 
         var ryOnline = new byte[65];
-        ryOnline[2] = 0x45;
-        ryOnline[5] = 0x01;
-        Check(UsbHidProvider.ParseRongYuanBattery(ryOnline) == (true, 69, false), "RongYuan online battery");
-        ryOnline[3] = 0x01;
-        Check(UsbHidProvider.ParseRongYuanBattery(ryOnline) == (true, 69, true), "RongYuan charging battery");
-        var ryOffline = new byte[65];
-        ryOffline[2] = 0x45;
-        Check(UsbHidProvider.ParseRongYuanBattery(ryOffline) == (false, null, false), "RongYuan offline must not report live percent");
+        ryOnline[2] = 0x45; // keyboard 69%
+        ryOnline[3] = 0x52; // mouse 82%
+        ryOnline[4] = 0x00; // keyboard online
+        ryOnline[5] = 0x01; // mouse offline
+        Check(UsbHidProvider.ParseRongYuanBattery(ryOnline, mouseSlot: false) == (true, 69, false), "RongYuan online keyboard battery");
+        Check(UsbHidProvider.ParseRongYuanBattery(ryOnline, mouseSlot: true) == (false, null, false), "RongYuan offline mouse slot");
+        ryOnline[4] = 0x01; // keyboard asleep/offline
+        ryOnline[5] = 0x00; // mouse online
+        Check(UsbHidProvider.ParseRongYuanBattery(ryOnline, mouseSlot: false) == (false, null, false), "RongYuan offline keyboard must not report live percent");
+        Check(UsbHidProvider.ParseRongYuanBattery(ryOnline, mouseSlot: true) == (true, 82, false), "RongYuan online mouse slot");
         var ryInvalid = new byte[65];
         ryInvalid[2] = 150;
-        ryInvalid[5] = 1;
+        ryInvalid[4] = 0;
         Check(UsbHidProvider.ParseRongYuanBattery(ryInvalid) == (null, null, false), "RongYuan out-of-range percent");
 
         var asleepDev = new Peripheral("hid-1", "Akko Mouse", "Mouse", "2.4 GHz USB", false, BatteryState.Asleep, []);
@@ -74,14 +76,22 @@ public static class DeviceChecks
         var ordered = TaskbarBatteryStrip.SelectDisplayDevices([asleepDev, chargingDev]);
         Check(ordered.Length == 2 && ordered[0].Kind == "Keyboard" && ordered[1].Kind == "Mouse", "Keyboard before Mouse on taskbar strip");
         Check(TaskbarBatteryStrip.GlyphForKind("Keyboard") == "\uE765" && TaskbarBatteryStrip.GlyphForKind("Mouse") == "\uE962", "Fluent icons for Keyboard and Mouse");
+        Check(TaskbarBatteryStrip.RecoverHorizontalWidgetX(-61, 59, 1707, 220, 1400, 2) == 1400, "recover keeps last valid X");
+        Check(TaskbarBatteryStrip.RecoverHorizontalWidgetX(-61, 59, 1707, 220, -1, 2) == 1426, "recover estimates tray-left on startup");
+        Check(TaskbarBatteryStrip.RecoverHorizontalWidgetX(1240, 80, 1707, 220, 900, 2) == 1240, "recover leaves healthy X untouched");
+        Check(TaskbarBatteryStrip.RecoverHorizontalWidgetX(1720, 80, 1707, 220, -1, 2) == 1405, "recover handles right overflow");
+        Check(TaskbarBatteryStrip.RecoverHorizontalWidgetX(-50, 120, 100, 0, -1, 2) == 0, "recover clamps when bar narrower than strip");
 
+        var ycReq = UsbHidProvider.BuildYinchenQuery();
+        Check(ycReq.Length == 64 && ycReq[0] == 0x04 && ycReq[3] == 0x1A && ycReq[4] == 0x03 && ycReq[7] == 0x55 &&
+            ycReq[1] == (byte)((0x1A + 0x03 + 0x55) & 0xFF) && ycReq[2] == 0x00, "Yinchen checksummed query frame");
         var ycOnline = new byte[64];
-        ycOnline[0] = 0x04; ycOnline[3] = 0x1A; ycOnline[4] = 0x06; ycOnline[8] = 0x51; ycOnline[9] = 0x00;
+        ycOnline[0] = 0x04; ycOnline[3] = 0x1A; ycOnline[4] = 0x03; ycOnline[8] = 0x51; ycOnline[9] = 0x00;
         Check(UsbHidProvider.ParseYinchenBattery(ycOnline) == (true, 81, false), "Yinchen online battery");
         ycOnline[9] = 0x01;
         Check(UsbHidProvider.ParseYinchenBattery(ycOnline) == (true, 81, true), "Yinchen charging state");
         var ycSleep = new byte[64];
-        ycSleep[0] = 0x04; ycSleep[3] = 0x1A; ycSleep[4] = 0x06;
+        ycSleep[0] = 0x04; ycSleep[3] = 0x1A; ycSleep[4] = 0x03;
         Check(UsbHidProvider.ParseYinchenBattery(ycSleep) == (false, null, false), "Yinchen asleep must not report 0%");
         Check(UsbHidProvider.ParseYinchenBattery(new byte[64]) == (null, null, false), "Yinchen header validation");
 
