@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.1.1 |
+| Specification version | 0.1.2 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Scaffold — implementation not yet verified |
@@ -424,7 +424,9 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 |---|---|---|
 | M0 | In progress | ARCH-001 scaffold. Windows 11 x64 build 26300, SDK 26100, Visual Studio 18 Community, .NET 10.0.302 and Rust 1.99.1 MSVC. Empty projects only. |
 | M1 | Planned | Hardware capability verification pending. |
-| M2 | Planned | Depends on M0/M1. |
+| M2 | In progress | Isolated control modules under development. Integration follows M0/M1. |
+| DSP-001 | Implemented | C# user32 provider for Windows desktop modes and active monitor paths, with integer Hz precision. Library build succeeded. Integrated and multi-monitor checks pending. |
+| DSP-002 | Deferred | No reliable timed rollback test on the target displays yet. |
 | M3 | Planned | Vendor capability-dependent. |
 | M4 | Planned | Feasibility and safety review required. |
 | M5 | Planned | Packaging decision pending. |
@@ -447,3 +449,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 |---|---|---|
 | 0.1.0 | 2026-12-17 | Initial product baseline: native architecture, wireless battery monitoring, module specifications, privacy and safety boundaries, milestone acceptance criteria and maintenance rules. |
 | 0.1.1 | 2026-12-17 | Prepare ARCH-001, SET-001 and DEV-001–004. Record the toolchain and ADR-009/010. |
+| 0.1.2 | 2026-12-17 | DSP-001/002 add read-only display inspection and defer changes pending rollback checks. |
