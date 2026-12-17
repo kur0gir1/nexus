@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using Nexus.App.Models;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -42,9 +42,33 @@ public sealed partial class ActivityMonitor
     private sealed class State
     {
         public List<TrackedGame> Games { get; init; } = [];
+        public AlertRules Rules { get; init; } = new();
     }
 
     private State state = new();
+    public AlertRules Rules => state.Rules;
+
+    public void EnableRules(bool enabled)
+    {
+        if (!Ready) return;
+        Rules.Enabled = enabled;
+        Save();
+    }
+
+    public void UpdateRule(ActivityTrigger trigger, AlertRule rule)
+    {
+        if (!Ready || !Enum.IsDefined(trigger) || !Enum.IsDefined(rule.Condition) ||
+            !AlertRules.Compatible(trigger, rule.Condition)) return;
+        Rules.Entries[trigger] = rule;
+        Save();
+    }
+
+    public void ObserveDevices(IEnumerable<Peripheral> devices, int threshold, bool deviceAlerts = false)
+    {
+        if (!Ready) return;
+        Rules.Devices(devices, threshold, deviceAlerts, Environment.TickCount64, alert!);
+        Changed?.Invoke();
+    }
     public IReadOnlyList<TrackedGame> Games => state.Games;
     public event Action? Changed;
     private Action<string>? alert;
@@ -61,7 +85,7 @@ public sealed partial class ActivityMonitor
         {
             if (await LocalStore.Current.ReadAsync(StorageKey) is string json)
                 state = JsonSerializer.Deserialize<State>(json) ?? new();
-            if (state.Games is null || state.Games.Count > Limit ||
+            if (state.Rules is null || !state.Rules.Valid() || state.Games is null || state.Games.Count > Limit ||
                 state.Games.Any(g => g is null || string.IsNullOrEmpty(g.Name) || g.Identity?.Length != 64 || g.Milliseconds < 0))
                 throw new InvalidDataException();
             Ready = true;
@@ -78,7 +102,7 @@ public sealed partial class ActivityMonitor
     {
         if (!Ready) return "Monitoring is unavailable.";
         if (Games.Count >= Limit) return $"Remove a game before adding more than {Limit}.";
-        if (!Path.IsPathFullyQualified(path) || !string.Equals(Path.GetExtension(path), ".exe", StringComparison.OrdinalIgnoreCase))
+        if (!Path.IsPathFullyQualified(path) || path.StartsWith(@"\\", StringComparison.Ordinal) || !string.Equals(Path.GetExtension(path), ".exe", StringComparison.OrdinalIgnoreCase))
             return "Choose a local executable file.";
         var game = new TrackedGame { Name = Path.GetFileName(path), Identity = TrackedGame.Key(path) };
         if (Games.Any(g => g.Identity == game.Identity)) return "This game is already registered.";
@@ -98,6 +122,8 @@ public sealed partial class ActivityMonitor
     public void Observe(SystemSample? sample)
     {
         if (!Ready) return;
+        Rules.Power(sample?.Power?.OnAc, alert!);
+        Changed?.Invoke();
         if (Games.Count > 0 && sampling.IsCompleted)
             sampling = SampleGamesAsync(sample?.Processes);
     }
@@ -115,6 +141,7 @@ public sealed partial class ActivityMonitor
             if (!Games.Contains(game)) continue;
             if (game.Observe(matches[i], tick))
             {
+                Rules.Game(game.Name, game.Active == true, alert!);
                 save = true;
             }
             if (game.Active == true && tick - lastSave >= 60_000) save = true;
@@ -179,3 +206,5 @@ public sealed partial class ActivityMonitor
         await saving;
     }
 }
+
+
