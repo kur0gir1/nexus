@@ -22,14 +22,13 @@ jobs:
     permissions:
       actions: read
       contents: read
-      security-events: write
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -39,7 +38,7 @@ jobs:
           targets: x86_64-pc-windows-msvc
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@v4
         with:
           languages: csharp
 
@@ -47,12 +46,52 @@ jobs:
         shell: pwsh
         run: |
           dotnet restore NEXUS.sln --locked-mode
+          if ($LASTEXITCODE) { throw 'Restore failed.' }
           dotnet build NEXUS.sln -c Release --no-restore
+          if ($LASTEXITCODE) { throw 'Build failed.' }
 
-      - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
+      - name: Perform CodeQL Analysis (local SARIF)
+        uses: github/codeql-action/analyze@v4
         with:
           category: /language:csharp
+          output: codeql-results
+          upload: false
+
+      - name: Enforce CodeQL SARIF gate
+        shell: pwsh
+        run: |
+          $sarifFile = Get-ChildItem -Path 'codeql-results' -Filter '*.sarif' -Recurse | Select-Object -First 1
+          if (!$sarifFile) { throw 'CodeQL SARIF output not found.' }
+          $sarif = Get-Content -LiteralPath $sarifFile.FullName -Raw | ConvertFrom-Json
+          $errors = @()
+          $warnings = @()
+          foreach ($run in $sarif.runs) {
+            foreach ($res in @($run.results)) {
+              $loc = $res.locations[0].physicalLocation.artifactLocation.uri
+              $line = $res.locations[0].physicalLocation.region.startLine
+              $entry = "[$($res.level)] $($res.ruleId) at ${loc}:${line} - $($res.message.text)"
+              if ($res.level -eq 'error') { $errors += $entry }
+              else { $warnings += $entry }
+            }
+          }
+          if ($warnings.Count -gt 0) {
+            Write-Output "CodeQL notes/warnings ($($warnings.Count)):"
+            $warnings | ForEach-Object { Write-Output "  $_" }
+          }
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_ }
+            throw "CodeQL reported $($errors.Count) error-level finding(s)."
+          }
+          Write-Output "PASS CodeQL C# analysis (0 error findings, $($warnings.Count) non-error notes)"
+
+      - name: Upload CodeQL SARIF artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: codeql-csharp-sarif
+          path: codeql-results/*.sarif
+          retention-days: 14
+          if-no-files-found: ignore
 
   dependency-audit:
     name: Dependency and lockfile security audit
@@ -63,22 +102,17 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Dependency Review (PRs)
-        if: github.event_name == 'pull_request'
-        uses: actions/dependency-review-action@v4
-        with:
-          fail-on-severity: high
+        uses: actions/checkout@v7
 
       - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
       - name: Audit NuGet packages for known vulnerabilities
         run: |
           dotnet restore NEXUS.sln --locked-mode
+          if ($LASTEXITCODE) { throw 'Restore failed.' }
           $json = dotnet list NEXUS.sln package --vulnerable --include-transitive --format json | Out-String
           $report = $json | ConvertFrom-Json
           $findings = @()

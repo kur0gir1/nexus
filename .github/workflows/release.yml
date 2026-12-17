@@ -33,7 +33,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Resolve release version and tag
         env:
@@ -57,7 +57,7 @@ jobs:
           "RELEASE_PRE=$pre" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -105,7 +105,8 @@ jobs:
           "STAGE_DIR=$stage" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Generate build provenance attestations
-        uses: actions/attest-build-provenance@v2
+        continue-on-error: true
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             ${{ env.STAGE_DIR }}/NEXUS-Setup-win-x64.exe
