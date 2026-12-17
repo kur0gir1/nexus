@@ -1,4 +1,5 @@
 mod machine;
+mod resources;
 use serde::Serialize;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -12,15 +13,16 @@ struct Snapshot {
     uptime_seconds: Option<u64>,
     gpus: Vec<()>,
     processes: Vec<()>,
-    networks: Vec<()>,
-    drives: Vec<()>,
-    power: Option<()>,
+    networks: Vec<resources::Network>,
+    drives: Vec<resources::Drive>,
+    power: Option<resources::Power>,
     errors: Vec<&'static str>,
 }
 
 #[derive(Default)]
 pub struct Engine {
     output: Vec<u8>,
+    interfaces: resources::Interfaces,
     previous: Option<machine::Times>,
 }
 
@@ -34,6 +36,7 @@ impl Engine {
             ..Snapshot::default()
         };
         machine::collect(&mut data, &mut self.previous);
+        resources::collect(&mut data, &mut self.interfaces);
         self.output.clear();
         serde_json::to_writer(&mut self.output, &data).ok()?;
         Some(&self.output)

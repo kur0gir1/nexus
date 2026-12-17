@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.2.1 |
+| Specification version | 0.2.2 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Scaffold — implementation not yet verified |
@@ -430,6 +430,7 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | M5 | Planned | Packaging decision pending. |
 | ARCH-001 | Implemented | ABI v1, managed wrapper, lifecycle tests and caller-owned UTF-8 buffer. Cargo check with tests compiled. Runtime checks pending integration. |
 | PERF-001, OVR-001 | Implemented | GetSystemTimes deltas, GlobalMemoryStatusEx physical memory and GetTickCount64 uptime providers. Cargo check with tests compiled. Runtime checks pending integration. |
+| NET-001/002, PWR-001, STO-001 | In progress | Read-only providers for connection status, addresses when available, counter rates, battery, AC and volume capacity. Health and diagnostics require separate providers. Cargo check with tests compiled. Runtime checks pending integration. |
 
 For a partial milestone, add a per-requirement status row here with ID, status, actual evidence and remaining work; do not duplicate the requirement text.
 
@@ -451,3 +452,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.1.1 | 2026-12-17 | Prepare ARCH-001, SET-001 and DEV-001–004. Record the toolchain and ADR-009/010. |
 | 0.2.0 | 2026-12-17 | ARCH-001 — ABI v1, managed wrapper, lifecycle tests and caller-owned UTF-8 buffer. |
 | 0.2.1 | 2026-12-17 | PERF-001, OVR-001 — GetSystemTimes deltas, GlobalMemoryStatusEx physical memory and GetTickCount64 uptime providers. |
+| 0.2.2 | 2026-12-17 | NET-001/002, PWR-001, STO-001 — Read-only providers for connection status, addresses when available, counter rates, battery, AC and volume capacity. Health and diagnostics require separate providers. |
