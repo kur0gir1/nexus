@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.1.6 |
+| Specification version | 0.1.7 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Scaffold — implementation not yet verified |
@@ -91,6 +91,8 @@ These decisions establish the baseline. Exact Windows App SDK, .NET and Rust ver
 **ADR-011 (DSP-001, PWR-001/002, AUD-001).** Keep user-triggered Windows desktop control queries in C# background tasks. This keeps WinRT and COM lifetime, consent and Windows error reporting together without adding control commands to the Rust telemetry ABI. The shell can still use shared machine telemetry for its overview.
 
 **ADR-012 (SET-002/003).** Use Shell_NotifyIcon with the WinUI window, and the current user's Windows Run entry for explicit startup registration. This works without package identity. Register only the current Nexus.App.exe with --background and never replace a different command. Registration cannot override Windows startup restrictions or Focus settings. Revisit StartupTask with MSIX.
+
+**ADR-014 (M5).** Build the unpackaged x64 app into a private preview ZIP with a SHA-256 manifest. PowerShell 7.2+ installs into a dedicated per-user directory with a stable current path and one previous release. This avoids package registration and preserves the startup command during upgrades. Binaries roll back separately from SQLite data. See docs/distribution.md for prerequisites, limits and release checks. Signed installers remain open.
 
 ### 3.1 Logical architecture
 
@@ -437,7 +439,7 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | SET-002/003 | In progress | Windows notification area and per-user startup services compile. Shell integration, notification delivery, startup and tray exit tests pending. |
 | M3 | Planned | Vendor capability-dependent. |
 | M4 | Planned | Feasibility and safety review required. |
-| M5 | Planned | Packaging decision pending. |
+| M5 | In progress | Per-user ZIP build, hash-checked upgrade, one prior release for rollback and data-preserving uninstall. Three PowerShell scripts parsed without errors. Clean machine testing and distribution review pending. |
 
 For a partial milestone, add a per-requirement status row here with ID, status, actual evidence and remaining work; do not duplicate the requirement text.
 
@@ -462,3 +464,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.1.4 | 2026-12-17 | AUD-001 expose Windows Core Audio endpoint settings and confirmation. |
 | 0.1.5 | 2026-12-17 | AUD-002 add editable local EQ definitions with 1–12 filter bands and up to 32 presets per endpoint. No audio processing. |
 | 0.1.6 | 2026-12-17 | SET-002/003 add notification area and startup registration services for the unpackaged app. |
+| 0.1.7 | 2026-12-17 | M5 introduce local packaging and per-user maintenance scripts under ADR-014. |
