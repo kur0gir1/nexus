@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.2.0 |
+| Specification version | 0.2.2 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
-| Status | Scaffold — implementation not yet verified |
+| Status | Implementation underway |
 | Target platform | Windows 11, x64 |
 | Document authority | Canonical repository-root `specs.md` |
 
@@ -422,13 +422,14 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 
 | Milestone | Status | Evidence / blocker |
 |---|---|---|
-| M0 | In progress | ARCH-001 scaffold. Windows 11 x64 build 26300, SDK 26100, Visual Studio 18 Community, .NET 10.0.302 and Rust 1.99.1 MSVC. Empty projects only. |
+| M0 | Implemented | ARCH-001 scaffold. Windows 11 x64 build 26300, SDK 26100, Visual Studio 18 Community, .NET 10.0.302 and Rust 1.99.1 MSVC. Release solution compiled with the native DLL. Startup tests pending. |
 | M1 | Planned | Hardware capability verification pending. |
 | M2 | Planned | Depends on M0/M1. |
 | M3 | Planned | Vendor capability-dependent. |
 | M4 | Planned | Feasibility and safety review required. |
 | M5 | Planned | Packaging decision pending. |
 | ARCH-001 | Implemented | ABI v1, managed wrapper, lifecycle tests and caller-owned UTF-8 buffer. Cargo check with tests compiled. Runtime checks pending integration. |
+| SET-001 | Implemented | Theme, refresh rate and SQLite v1. Release build passed. Runtime and restart checks pending. |
 
 For a partial milestone, add a per-requirement status row here with ID, status, actual evidence and remaining work; do not duplicate the requirement text.
 
@@ -449,3 +450,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.1.0 | 2026-12-17 | Initial product baseline: native architecture, wireless battery monitoring, module specifications, privacy and safety boundaries, milestone acceptance criteria and maintenance rules. |
 | 0.1.1 | 2026-12-17 | Prepare ARCH-001, SET-001 and DEV-001–004. Record the toolchain and ADR-009/010. |
 | 0.2.0 | 2026-12-17 | ARCH-001 — ABI v1, managed wrapper, lifecycle tests and caller-owned UTF-8 buffer. |
+| 0.2.2 | 2026-12-17 | Integrate ARCH-001, WinUI window lifecycle and SET-001 with bounded delivery and SQLite migration. |

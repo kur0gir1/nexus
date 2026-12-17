@@ -1,0 +1,72 @@
+using Microsoft.UI.Composition.SystemBackdrops;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Nexus.App.Services;
+using Nexus.App.Views;
+
+namespace Nexus.App;
+
+public sealed partial class MainWindow : Window
+{
+    private readonly Preferences preferences = new(LocalStore.Current);
+    private readonly Dictionary<string, FrameworkElement> pages = new();
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(TitleBar);
+        if (MicaController.IsSupported()) SystemBackdrop = new MicaBackdrop();
+        else Root.Background = (Brush)Application.Current.Resources["ApplicationPageBackgroundThemeBrush"];
+        AppWindow.Resize(new Windows.Graphics.SizeInt32(1140, 790));
+        Root.Loaded += Start;
+        AppWindow.Closing += OnClosing;
+    }
+
+    private async void Start(object sender, RoutedEventArgs e)
+    {
+        Root.Loaded -= Start;
+        try { await preferences.LoadAsync(); }
+        catch (Exception) { Warn("Couldn’t load local settings. Using defaults."); }
+        Root.RequestedTheme = preferences.Theme;
+        pages["Settings"] = new SettingsView(preferences, theme => Root.RequestedTheme = theme, Warn);
+        var status = new TextBlock { Text = "Connecting to the native engine…" };
+        pages["Overview"] = status;
+        sampler = new Sampler(DispatcherQueue, preferences, (sample, error) =>
+        {
+            status.Text = error ?? $"Engine connected · {sample!.ObservedAt.ToLocalTime():T}";
+        });
+        sampler.Start();
+        Nav.SelectedItem = Home;
+    }
+
+    private void Navigate(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    {
+        string? page = args.IsSettingsSelected ? "Settings" : (args.SelectedItem as NavigationViewItem)?.Tag as string;
+        if (page is null || !pages.TryGetValue(page, out var view)) return;
+        Heading.Text = page;
+        Body.Content = view;
+    }
+
+    private void Warn(string message)
+    {
+        Notice.Message = message;
+        Notice.IsOpen = true;
+    }
+
+    private Sampler? sampler;
+    private bool closing;
+    private async void OnClosing(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
+    {
+        args.Cancel = true;
+        if (closing) return;
+        closing = true;
+        Nav.IsEnabled = false;
+        await Task.Yield();
+        if (sampler != null) await sampler.StopAsync();
+        await preferences.FlushAsync();
+        AppWindow.Closing -= OnClosing;
+        Close();
+    }
+}

@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <NativeRoot>$(MSBuildThisFileDirectory)native</NativeRoot>
+    <CargoMode Condition="'$(Configuration)' == 'Release'">--release</CargoMode>
+  </PropertyGroup>
+  <Target Name="BuildEngine" BeforeTargets="PrepareForBuild"
+          Condition="'$(MSBuildProjectName)' == 'Nexus.App' and '$(DesignTimeBuild)' != 'true'">
+    <Exec WorkingDirectory="$(NativeRoot)" Command="cargo build --locked --target x86_64-pc-windows-msvc $(CargoMode) -p nexus-ffi" />
+  </Target>
+  <ItemGroup>
+    <None Include="$(NativeRoot)\target\x86_64-pc-windows-msvc\$(Configuration)\nexus_engine.dll"
+          Link="nexus_engine.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
+  </ItemGroup>
+</Project>

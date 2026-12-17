@@ -1,0 +1,25 @@
+<Window x:Class="Nexus.App.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="NEXUS">
+ <Grid x:Name="Root" RowDefinitions="Auto,*">
+  <Grid x:Name="TitleBar" Height="46" ColumnDefinitions="Auto,Auto,*" Padding="18,0,0,0">
+   <FontIcon Glyph="&#xE9D9;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+   <TextBlock Grid.Column="1" Text="NEXUS" FontWeight="SemiBold" CharacterSpacing="180" FontSize="13" Margin="12,0" VerticalAlignment="Center"/>
+  </Grid>
+  <NavigationView x:Name="Nav" Grid.Row="1" IsBackButtonVisible="Collapsed"
+     IsTitleBarAutoPaddingEnabled="False" OpenPaneLength="212" IsPaneOpen="True"
+     ExpandedModeThresholdWidth="930" CompactModeThresholdWidth="610" SelectionChanged="Navigate">
+   <NavigationView.MenuItems>
+    <NavigationViewItem x:Name="Home" Content="Overview" Tag="Overview" Icon="Home"/>
+   </NavigationView.MenuItems>
+   <Grid Margin="26,20,26,0" RowDefinitions="Auto,Auto,*" RowSpacing="14">
+    <Grid ColumnDefinitions="*,Auto">
+     <TextBlock x:Name="Heading" Text="Overview" Style="{ThemeResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis"/>
+     <TextBlock x:Name="Stamp" Grid.Column="1" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{ThemeResource CaptionTextBlockStyle}"/>
+    </Grid>
+    <InfoBar x:Name="Notice" Grid.Row="1" IsOpen="False" Severity="Warning"/>
+    <ContentControl x:Name="Body" Grid.Row="2" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsTabStop="False"/>
+   </Grid>
+  </NavigationView>
+ </Grid>
+</Window>
