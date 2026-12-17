@@ -13,13 +13,28 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="s:DisplayInfo">
                         <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20" Margin="0,0,0,12">
-                            <StackPanel Spacing="6">
+                            <StackPanel Spacing="8">
                                 <StackPanel Orientation="Horizontal" Spacing="12">
                                     <FontIcon Glyph="&#xE7F4;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
                                     <TextBlock Text="{x:Bind Name}" Style="{ThemeResource SubtitleTextBlockStyle}"/>
                                 </StackPanel>
                                 <TextBlock Text="{x:Bind Connection}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                <TextBlock Text="{x:Bind Current}" TextWrapping="Wrap" FontSize="20" Margin="0,6"/>
+                                <TextBlock Text="{x:Bind Current}" TextWrapping="Wrap" FontSize="20" Margin="0,4"/>
+                                <StackPanel Spacing="6" Visibility="{x:Bind HasBrightness}">
+                                    <TextBlock Text="{x:Bind BrightnessLabel}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                        <Slider Minimum="0" Maximum="100" StepFrequency="5" Value="{x:Bind BrightnessValue}"
+                                                Tag="{x:Bind}" AutomationProperties.Name="Display brightness"/>
+                                        <Button Grid.Column="1" Content="Apply brightness" Click="ApplyBrightness" Tag="{x:Bind}"/>
+                                    </Grid>
+                                </StackPanel>
+                                <StackPanel Spacing="8" Visibility="{x:Bind CanSwitchMode}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                        <ComboBox PlaceholderText="Choose display mode (15s auto-rollback)" ItemsSource="{x:Bind SwitchableModes}"
+                                                  HorizontalAlignment="Stretch" AutomationProperties.Name="Select display mode"/>
+                                        <Button Grid.Column="1" Content="Test mode" Click="SwitchMode" Tag="{x:Bind}"/>
+                                    </Grid>
+                                </StackPanel>
                                 <Expander Header="Available desktop modes" HorizontalAlignment="Stretch">
                                     <TextBlock Text="{x:Bind Modes}" TextWrapping="Wrap" IsTextSelectionEnabled="True" LineHeight="26"/>
                                 </Expander>

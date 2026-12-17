@@ -56,5 +56,11 @@ public static class RuleChecks
         rules.Entries[ActivityTrigger.Disconnected] = new(false, PowerCondition.Always);
         Device(false, 50, 4_100_000);
         if (sent != 5) throw new Exception("Disabled device rule fired.");
+        int ran = 0;
+        rules.ActionRunner = (_, _) => ran++;
+        rules.Entries[ActivityTrigger.PluggedIn] = new(true, PowerCondition.Always, RuleAction.PowerHighPerformance);
+        rules.Power(false, Alert);
+        rules.Power(true, Alert);
+        if (ran != 1) throw new Exception("Rule action did not execute.");
     }
 }

@@ -29,15 +29,17 @@
     </Border>
    </StackPanel>
   </ScrollViewer>
-  <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="12">
+  <Grid Grid.Row="1" ColumnDefinitions="*,Auto,*" ColumnSpacing="10">
    <TextBlock x:Name="Count" Text="Processes" Style="{ThemeResource SubtitleTextBlockStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-   <TextBox Grid.Column="1" x:Name="Search" PlaceholderText="Search by name or PID" AutomationProperties.Name="Search processes" TextChanged="Filter"/>
+   <Button Grid.Column="1" x:Name="EndButton" Content="End process" IsEnabled="False" Click="EndSelected" AutomationProperties.Name="End selected process"/>
+   <TextBox Grid.Column="2" x:Name="Search" PlaceholderText="Search by name or PID" AutomationProperties.Name="Search processes" TextChanged="Filter"/>
   </Grid>
-  <Grid Grid.Row="2" RowDefinitions="Auto,*">
-   <Grid Padding="12,4" ColumnDefinitions="*,64,75,96">
+  <Grid Grid.Row="2" RowDefinitions="Auto,Auto,*">
+   <TextBlock x:Name="ProcessMessage" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+   <Grid Grid.Row="1" Padding="12,4" ColumnDefinitions="*,64,75,96">
     <TextBlock Text="Process"/><TextBlock Grid.Column="1" Text="PID"/><TextBlock Grid.Column="2" Text="CPU"/><TextBlock Grid.Column="3" Text="Memory"/>
    </Grid>
-   <ListView Grid.Row="1" x:Name="Processes" SelectionMode="None" AutomationProperties.Name="Running processes">
+   <ListView Grid.Row="2" x:Name="Processes" SelectionMode="Single" SelectionChanged="ProcessSelected" AutomationProperties.Name="Running processes">
     <ListView.ItemTemplate>
      <DataTemplate>
       <Grid ColumnDefinitions="*,64,75,96">

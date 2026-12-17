@@ -1,10 +1,152 @@
 use super::Snapshot;
 use serde::Serialize;
 use std::collections::HashMap;
+use std::ffi::{CStr, c_char, c_int, c_uint, c_void};
 use windows::{
     Win32::{Graphics::Dxgi::*, System::Performance::*},
     core::{PCWSTR, w},
 };
+
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn LoadLibraryW(name: *const u16) -> *mut c_void;
+    fn GetProcAddress(module: *mut c_void, name: *const c_char) -> *const c_void;
+    fn FreeLibrary(module: *mut c_void) -> c_int;
+}
+
+type NvmlInitFn = unsafe extern "C" fn() -> c_int;
+type NvmlShutdownFn = unsafe extern "C" fn() -> c_int;
+type NvmlCountFn = unsafe extern "C" fn(*mut c_uint) -> c_int;
+type NvmlHandleFn = unsafe extern "C" fn(c_uint, *mut *mut c_void) -> c_int;
+type NvmlNameFn = unsafe extern "C" fn(*mut c_void, *mut c_char, c_uint) -> c_int;
+type NvmlTempFn = unsafe extern "C" fn(*mut c_void, c_uint, *mut c_uint) -> c_int;
+
+struct Nvml {
+    module: *mut c_void,
+    shutdown: NvmlShutdownFn,
+    get_count: NvmlCountFn,
+    get_handle: NvmlHandleFn,
+    get_name: NvmlNameFn,
+    get_temp: NvmlTempFn,
+}
+
+impl Nvml {
+    fn load() -> Option<Self> {
+        let wide: Vec<u16> = "nvml.dll\0".encode_utf16().collect();
+        // SAFETY: wide is NUL-terminated UTF-16; returned module handle is checked for null.
+        let module = unsafe { LoadLibraryW(wide.as_ptr()) };
+        if module.is_null() {
+            return None;
+        }
+        // SAFETY: symbol names are NUL-terminated ASCII C strings against a live DLL handle.
+        let sym = |name: &[u8]| unsafe { GetProcAddress(module, name.as_ptr().cast()) };
+        let init_ptr = sym(b"nvmlInit_v2\0");
+        let shutdown_ptr = sym(b"nvmlShutdown\0");
+        let count_ptr = sym(b"nvmlDeviceGetCount_v2\0");
+        let handle_ptr = sym(b"nvmlDeviceGetHandleByIndex_v2\0");
+        let name_ptr = sym(b"nvmlDeviceGetName\0");
+        let temp_ptr = sym(b"nvmlDeviceGetTemperature\0");
+        if [
+            init_ptr,
+            shutdown_ptr,
+            count_ptr,
+            handle_ptr,
+            name_ptr,
+            temp_ptr,
+        ]
+        .iter()
+        .any(|p| p.is_null())
+        {
+            // SAFETY: module was returned by LoadLibraryW and has not been freed yet.
+            unsafe {
+                FreeLibrary(module);
+            }
+            return None;
+        }
+        // SAFETY: pointers were resolved from official NVML C exports with matching ABIs.
+        let init: NvmlInitFn = unsafe { std::mem::transmute(init_ptr) };
+        let shutdown: NvmlShutdownFn = unsafe { std::mem::transmute(shutdown_ptr) };
+        let get_count: NvmlCountFn = unsafe { std::mem::transmute(count_ptr) };
+        let get_handle: NvmlHandleFn = unsafe { std::mem::transmute(handle_ptr) };
+        let get_name: NvmlNameFn = unsafe { std::mem::transmute(name_ptr) };
+        let get_temp: NvmlTempFn = unsafe { std::mem::transmute(temp_ptr) };
+        // SAFETY: nvmlInit_v2 has no pointer preconditions.
+        if unsafe { init() } != 0 {
+            // SAFETY: module is valid and NVML failed to initialize.
+            unsafe {
+                FreeLibrary(module);
+            }
+            return None;
+        }
+        Some(Self {
+            module,
+            shutdown,
+            get_count,
+            get_handle,
+            get_name,
+            get_temp,
+        })
+    }
+
+    fn temperatures(&self) -> Vec<(String, f64)> {
+        let mut out = Vec::new();
+        let mut count: c_uint = 0;
+        // SAFETY: NVML is initialized and count is valid writable storage.
+        if unsafe { (self.get_count)(&mut count) } != 0 {
+            return out;
+        }
+        for i in 0..count.min(16) {
+            let mut dev: *mut c_void = std::ptr::null_mut();
+            // SAFETY: i < count and dev is valid output storage.
+            if unsafe { (self.get_handle)(i, &mut dev) } != 0 || dev.is_null() {
+                continue;
+            }
+            let mut temp: c_uint = 0;
+            // SAFETY: NVML_TEMPERATURE_GPU = 0; dev is a live handle and temp is valid storage.
+            if unsafe { (self.get_temp)(dev, 0, &mut temp) } != 0 || temp > 130 {
+                continue;
+            }
+            let mut buf = [0u8; 96];
+            // SAFETY: buf has capacity 96 bytes and NVML writes a NUL-terminated ASCII name.
+            let name = if unsafe { (self.get_name)(dev, buf.as_mut_ptr().cast(), buf.len() as u32) }
+                == 0
+            {
+                CStr::from_bytes_until_nul(&buf)
+                    .ok()
+                    .and_then(|s| s.to_str().ok())
+                    .unwrap_or_default()
+                    .trim()
+                    .to_ascii_lowercase()
+            } else {
+                String::new()
+            };
+            out.push((name, temp as f64));
+        }
+        out
+    }
+}
+
+impl Drop for Nvml {
+    fn drop(&mut self) {
+        // SAFETY: NVML was initialized in Nvml::load and module is owned until drop.
+        unsafe {
+            (self.shutdown)();
+            FreeLibrary(self.module);
+        }
+    }
+}
+
+fn match_temp(temps: &[(String, f64)], adapter_name: &str, vendor_id: u32) -> Option<f64> {
+    if vendor_id != 0x10DE || temps.is_empty() {
+        return None;
+    }
+    let needle = adapter_name.trim().to_ascii_lowercase();
+    temps
+        .iter()
+        .find(|(n, _)| !n.is_empty() && (n == &needle || needle.contains(n) || n.contains(&needle)))
+        .map(|(_, t)| *t)
+        .or_else(|| (temps.len() == 1).then_some(temps[0].1))
+}
 
 #[derive(Serialize)]
 #[serde(rename_all = "PascalCase")]
@@ -23,6 +165,7 @@ pub(super) struct Query {
     load: PDH_HCOUNTER,
     dedicated: PDH_HCOUNTER,
     shared: PDH_HCOUNTER,
+    nvml: Option<Nvml>,
 }
 
 // SAFETY: these opaque PDH handles are not thread-affine. The owning Engine serializes
@@ -59,6 +202,7 @@ impl Query {
             load: counter(w!(r"\GPU Engine(*)\Utilization Percentage")),
             dedicated: counter(w!(r"\GPU Adapter Memory(*)\Dedicated Usage")),
             shared: counter(w!(r"\GPU Adapter Memory(*)\Shared Usage")),
+            nvml: Nvml::load(),
         })
     }
 
@@ -165,6 +309,11 @@ pub(super) fn collect(data: &mut Snapshot, query: &mut Option<Query>) {
         dedicated = memory(q, q.dedicated);
         shared = memory(q, q.shared);
     }
+    let temps = query
+        .as_ref()
+        .and_then(|q| q.nvml.as_ref())
+        .map(Nvml::temperatures)
+        .unwrap_or_default();
     for index in 0..32 {
         // SAFETY: live DXGI interfaces, with results checked before use.
         let Ok(adapter) = (unsafe { factory.EnumAdapters1(index) }) else {
@@ -187,14 +336,19 @@ pub(super) fn collect(data: &mut Snapshot, query: &mut Option<Query>) {
                 .next()
                 .unwrap_or_default(),
         );
+        let temperature_c = match_temp(&temps, &name, desc.VendorId);
         data.gpus.push(Gpu {
             name,
             usage_percent: busiest(&loads, &id),
             used_bytes: dedicated.get(&id).copied(),
             shared_bytes: shared.get(&id).copied(),
             total_bytes: Some(desc.DedicatedVideoMemory as u64),
-            temperature_c: None,
-            provider: "DXGI / Windows PDH",
+            temperature_c,
+            provider: if temperature_c.is_some() {
+                "DXGI / PDH / NVML"
+            } else {
+                "DXGI / Windows PDH"
+            },
         });
     }
 }
@@ -215,5 +369,16 @@ mod tests {
         assert_eq!(busiest(&values, id), Some(46.0));
         assert_eq!(busiest(&values, "luid_0x00000000_0x12345677_phys_0"), None);
         assert_eq!(engine_name("unexpected"), None);
+    }
+
+    #[test]
+    fn nvml_temperature_matches_nvidia_adapters_only() {
+        let temps = vec![("nvidia geforce rtx 3050 6gb laptop gpu".into(), 58.0)];
+        assert_eq!(
+            match_temp(&temps, "NVIDIA GeForce RTX 3050 6GB Laptop GPU", 0x10DE),
+            Some(58.0)
+        );
+        assert_eq!(match_temp(&temps, "Intel UHD Graphics", 0x8086), None);
+        assert_eq!(match_temp(&[], "NVIDIA GeForce RTX 3050", 0x10DE), None);
     }
 }

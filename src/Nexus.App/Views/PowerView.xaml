@@ -27,6 +27,20 @@
                     </StackPanel>
                 </StackPanel>
             </Border>
+            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="20"
+                    Visibility="{x:Bind Model.HasLenovo, Mode=OneWay}">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Lenovo hardware thermal profile" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+                    <TextBlock Text="{x:Bind Model.Lenovo.Summary, Mode=OneWay}" TextWrapping="Wrap" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                    <StackPanel Spacing="10" Visibility="{x:Bind Model.CanChangeThermal, Mode=OneWay}">
+                        <ComboBox x:Name="ThermalPicker" Header="Thermal mode" PlaceholderText="Select Quiet, Balance, or Performance"
+                                  ItemsSource="{x:Bind Model.ThermalModes}" HorizontalAlignment="Stretch" SelectionChanged="ThermalSelectionChanged"/>
+                        <Button x:Name="ApplyThermal" Content="Apply thermal mode" Click="ApplyThermalMode" IsEnabled="False"/>
+                    </StackPanel>
+                    <TextBlock Text="Uses documented Lenovo WMI controls only. Changing thermal mode requires administrator privileges (Settings → Restart as administrator)."
+                               TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

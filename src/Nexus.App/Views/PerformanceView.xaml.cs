@@ -1,4 +1,6 @@
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Nexus.App.Services;
 using Nexus.App.ViewModels;
 
 namespace Nexus.App.Views;
@@ -7,6 +9,9 @@ public sealed partial class PerformanceView : UserControl
 {
     private readonly Dashboard model;
     private string[] adapters = [];
+    private int? selectedPid;
+    private string selectedName = "";
+    private bool refreshing;
 
     public PerformanceView(Dashboard dashboard)
     {
@@ -54,10 +59,65 @@ public sealed partial class PerformanceView : UserControl
 
     private void Filter(object sender, TextChangedEventArgs args) => ShowProcesses();
 
+    private void ProcessSelected(object sender, SelectionChangedEventArgs args)
+    {
+        if (refreshing) return;
+        if (Processes.SelectedItem is ProcessRow row && int.TryParse(row.Pid, out int pid))
+        {
+            selectedPid = pid;
+            selectedName = row.Name;
+            var (allowed, reason) = ProcessControl.CanTerminate(pid, row.Name);
+            EndButton.IsEnabled = allowed;
+            ProcessMessage.Text = allowed ? $"Selected {row.Name} (PID {pid})" : reason;
+        }
+        else
+        {
+            selectedPid = null;
+            selectedName = "";
+            EndButton.IsEnabled = false;
+            ProcessMessage.Text = "";
+        }
+    }
+
+    private async void EndSelected(object sender, RoutedEventArgs args)
+    {
+        if (selectedPid is not int pid || string.IsNullOrEmpty(selectedName)) return;
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            RequestedTheme = ActualTheme,
+            Title = $"End {selectedName}?",
+            Content = $"Terminate {selectedName} (PID {pid})? Unsaved work in that application will be lost.",
+            PrimaryButtonText = "End process",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        var (ok, message) = await Task.Run(() => ProcessControl.Terminate(pid, selectedName));
+        ProcessMessage.Text = message;
+        if (ok)
+        {
+            selectedPid = null;
+            selectedName = "";
+            EndButton.IsEnabled = false;
+        }
+    }
+
     private void ShowProcesses()
     {
         var rows = model.FindProcesses(Search.Text.Trim());
         Count.Text = $"Processes ({rows.Length})";
-        Processes.ItemsSource = rows;
+        refreshing = true;
+        try
+        {
+            Processes.ItemsSource = rows;
+            if (selectedPid is int pid)
+            {
+                var match = rows.FirstOrDefault(r => r.Pid == pid.ToString());
+                if (match != null) Processes.SelectedItem = match;
+                else { selectedPid = null; selectedName = ""; EndButton.IsEnabled = false; }
+            }
+        }
+        finally { refreshing = false; }
     }
 }

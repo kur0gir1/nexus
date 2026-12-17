@@ -24,7 +24,7 @@ public static class EngineChecks
         {
             if (gpu.UsagePercent is < 0 or > 100)
                 throw new Exception("Invalid GPU usage.");
-            Console.WriteLine($"{gpu.Provider}: {gpu.Name}, usage {gpu.UsagePercent:F1}%, dedicated {gpu.UsedBytes}/{gpu.TotalBytes}, shared {gpu.SharedBytes} bytes.");
+            Console.WriteLine($"{gpu.Provider}: {gpu.Name}, usage {gpu.UsagePercent:F1}%, temp {(gpu.TemperatureC is double tc ? $"{tc:F0}C" : "n/a")}, dedicated {gpu.UsedBytes}/{gpu.TotalBytes}, shared {gpu.SharedBytes} bytes.");
         }
         Console.WriteLine($"Native inventory: {next.Processes.Length} processes, {next.Networks.Length} adapters, {next.Drives.Length} drives, {next.Gpus.Length} GPUs, battery {next.Power?.BatteryPercent}.");
         Console.WriteLine($"Engine sample: CPU {next.CpuPercent:F1}%, RAM {next.UsedBytes}/{next.TotalBytes} bytes, uptime {next.UptimeSeconds}s.");

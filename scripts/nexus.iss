@@ -8,7 +8,7 @@
   #define OutputDir "..\artifacts\installer"
 #endif
 #ifndef AppVersion
-  #define AppVersion "0.10.4"
+  #define AppVersion "0.11.0"
 #endif
 
 [Setup]

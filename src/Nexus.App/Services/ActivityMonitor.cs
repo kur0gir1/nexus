@@ -14,6 +14,7 @@ public sealed class TrackedGame
     public required string Name { get; init; }
     public required string Identity { get; init; }
     public long Milliseconds { get; set; }
+    public string? PowerPlanId { get; set; }
     [JsonIgnore] public bool? Active { get; private set; }
     private long last;
     public static bool ValidDuration(long milliseconds) =>
@@ -81,6 +82,8 @@ public sealed partial class ActivityMonitor
     private Task saving = Task.CompletedTask;
     private bool dirty;
     private long lastSave;
+    private Guid? savedGamePlan;
+    private string? activeProfileGameId;
 
     public async Task StartAsync(Action<string> notify)
     {
@@ -93,6 +96,7 @@ public sealed partial class ActivityMonitor
                 state.Games.Any(g => g is null || string.IsNullOrEmpty(g.Name) || g.Identity?.Length != 64 || !TrackedGame.ValidDuration(g.Milliseconds)))
                 throw new InvalidDataException();
             Ready = true;
+            Rules.ActionRunner = RunRuleAction;
         }
         catch (Exception)
         {
@@ -119,8 +123,84 @@ public sealed partial class ActivityMonitor
     public void Remove(TrackedGame game)
     {
         if (!Ready || !state.Games.Remove(game)) return;
+        if (activeProfileGameId == game.Identity) RestoreGameProfile();
         Save();
         Changed?.Invoke();
+    }
+
+    public void SetGamePowerPlan(TrackedGame game, string? planId)
+    {
+        if (!Ready || !state.Games.Contains(game)) return;
+        game.PowerPlanId = Guid.TryParse(planId, out var g) ? g.ToString("D") : null;
+        Save();
+        Changed?.Invoke();
+    }
+
+    private void ApplyGameProfile(TrackedGame game)
+    {
+        if (string.IsNullOrEmpty(game.PowerPlanId) || !Guid.TryParse(game.PowerPlanId, out var target)) return;
+        if (activeProfileGameId != null) return;
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var (active, _) = PowerProvider.ReadPlans();
+                if (active == null || active.Id == target) return;
+                PowerProvider.Activate(active.Id, target);
+                savedGamePlan = active.Id;
+                activeProfileGameId = game.Identity;
+                AppLog.Current.Write("Gaming", $"Applied power plan profile for {game.Name}");
+            }
+            catch { /* Never crash monitoring on profile switch */ }
+        });
+    }
+
+    private void RestoreGameProfile()
+    {
+        if (savedGamePlan is not Guid prev) return;
+        savedGamePlan = null;
+        activeProfileGameId = null;
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var (active, _) = PowerProvider.ReadPlans();
+                if (active != null && active.Id != prev)
+                {
+                    PowerProvider.Activate(active.Id, prev);
+                    AppLog.Current.Write("Gaming", "Restored prior Windows power plan after game exit");
+                }
+            }
+            catch { }
+        });
+    }
+
+    private static void RunRuleAction(RuleAction action, ActivityTrigger trigger)
+    {
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                switch (action)
+                {
+                    case RuleAction.PowerBalanced:
+                    case RuleAction.PowerHighPerformance:
+                        var (active, others) = PowerProvider.ReadPlans();
+                        if (active == null) break;
+                        string needle = action == RuleAction.PowerBalanced ? "Balanced" : "High performance";
+                        var target = others.FirstOrDefault(p => p.Name.Contains(needle, StringComparison.OrdinalIgnoreCase));
+                        if (target != null) PowerProvider.Activate(active.Id, target.Id);
+                        break;
+                    case RuleAction.BrightnessLow:
+                        DisplayProvider.SetBrightness("", "WMI internal", 35);
+                        break;
+                    case RuleAction.BrightnessHigh:
+                        DisplayProvider.SetBrightness("", "WMI internal", 80);
+                        break;
+                }
+            }
+            catch { }
+        });
     }
 
     public void Observe(SystemSample? sample)
@@ -145,7 +225,10 @@ public sealed partial class ActivityMonitor
             if (!Games.Contains(game)) continue;
             if (game.Observe(matches[i], tick))
             {
-                Rules.Game(game.Name, game.Active == true, alert!);
+                bool started = game.Active == true;
+                Rules.Game(game.Name, started, alert!);
+                if (started) ApplyGameProfile(game);
+                else if (activeProfileGameId == game.Identity) RestoreGameProfile();
                 save = true;
             }
             if (game.Active == true && tick - lastSave >= 60_000) save = true;

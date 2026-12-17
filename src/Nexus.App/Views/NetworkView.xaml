@@ -10,8 +10,10 @@
      <StackPanel Orientation="Horizontal" Spacing="10">
       <Button x:Name="Dns" Click="Check" Content="Look up DNS"/>
       <Button x:Name="Ping" Click="Check" Content="Ping once"/>
+      <Button x:Name="Discover" Click="DiscoverLocal" Content="Discover local subnet"/>
+      <Button x:Name="CancelDiscover" Click="CancelCheck" Content="Cancel" IsEnabled="False"/>
      </StackPanel>
-     <TextBlock x:Name="Status" Text="Ping sends one ICMP request to the selected destination." IsTextSelectionEnabled="True" TextWrapping="Wrap"/>
+     <TextBlock x:Name="Status" Text="Ping sends one ICMP request. Local discovery checks the active private /24 subnet only when requested." IsTextSelectionEnabled="True" TextWrapping="Wrap"/>
     </StackPanel>
    </Border>
    <TextBlock x:Name="Empty" Text="No adapters reported."/>

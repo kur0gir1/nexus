@@ -4,8 +4,9 @@ namespace Nexus.App.Services;
 
 public enum ActivityTrigger { Connected, Disconnected, LowBattery, GameStarted, GameStopped, OnBattery, PluggedIn }
 public enum PowerCondition { Always, PluggedIn, OnBattery }
+public enum RuleAction { NotifyOnly, PowerBalanced, PowerHighPerformance, BrightnessLow, BrightnessHigh }
 
-public sealed record AlertRule(bool Enabled, PowerCondition Condition);
+public sealed record AlertRule(bool Enabled, PowerCondition Condition, RuleAction Action = RuleAction.NotifyOnly);
 
 public sealed class AlertRules
 {
@@ -20,7 +21,20 @@ public sealed class AlertRules
 
     public bool Valid() => Entries is not null && Entries.All(entry =>
         Enum.IsDefined(entry.Key) && entry.Value is not null &&
-        Enum.IsDefined(entry.Value.Condition) && Compatible(entry.Key, entry.Value.Condition));
+        Enum.IsDefined(entry.Value.Condition) && Enum.IsDefined(entry.Value.Action) &&
+        Compatible(entry.Key, entry.Value.Condition));
+
+    public static string ActionLabel(RuleAction action) => action switch
+    {
+        RuleAction.NotifyOnly => "Show alert only",
+        RuleAction.PowerBalanced => "Alert + Balanced power plan",
+        RuleAction.PowerHighPerformance => "Alert + High performance plan",
+        RuleAction.BrightnessLow => "Alert + Dim internal display (35%)",
+        RuleAction.BrightnessHigh => "Alert + Bright internal display (80%)",
+        _ => "Show alert only"
+    };
+
+    public Action<RuleAction, ActivityTrigger>? ActionRunner { get; set; }
 
     public static bool Compatible(ActivityTrigger trigger, PowerCondition condition) =>
         !(trigger == ActivityTrigger.OnBattery && condition == PowerCondition.PluggedIn ||
@@ -101,8 +115,15 @@ public sealed class AlertRules
         else
         {
             delivering = true;
-            try { notify(message); result = "Alert shown"; }
-            catch (Exception) { result = "Couldn’t show alert"; }
+            try
+            {
+                notify(message);
+                if (rule.Action != RuleAction.NotifyOnly)
+                    ActionRunner?.Invoke(rule.Action, trigger);
+                result = rule.Action == RuleAction.NotifyOnly ? "Alert shown" : $"Alert + {ActionLabel(rule.Action)}";
+                AppLog.Current.Write("Automation", $"{Label(trigger)}: {message} ({result})");
+            }
+            catch (Exception) { result = "Couldn’t run rule action"; }
             finally { delivering = false; }
         }
         results[trigger] = $"{DateTimeOffset.UtcNow.LocalDateTime:T}  ·  {result}";

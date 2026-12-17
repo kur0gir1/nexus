@@ -37,4 +37,26 @@ public sealed partial class PowerView : UserControl
         try { await Model.ActivateAsync(current, next); }
         finally { IsEnabled = true; }
     }
+
+    private void ThermalSelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        ApplyThermal.IsEnabled = ThermalPicker.SelectedItem is LenovoThermalMode;
+
+    private async void ApplyThermalMode(object sender, RoutedEventArgs e)
+    {
+        if (ThermalPicker.SelectedItem is not LenovoThermalMode mode) return;
+        var dialog = new ContentDialog
+        {
+            Title = $"Switch Lenovo thermal mode to {mode.Name}?",
+            Content = $"Apply {mode.Name} via Lenovo WMI? This adjusts fan curves and system power limits.",
+            XamlRoot = XamlRoot,
+            RequestedTheme = ActualTheme,
+            PrimaryButtonText = "Apply mode",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary || !IsLoaded) return;
+        IsEnabled = false;
+        try { await Model.SetThermalModeAsync(mode); }
+        finally { IsEnabled = true; }
+    }
 }

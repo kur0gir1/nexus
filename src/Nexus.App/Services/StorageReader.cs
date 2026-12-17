@@ -1,8 +1,10 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 
 namespace Nexus.App.Services;
 
 public sealed record FolderResult(ulong Bytes, long Files, long Skipped, long Links, string[] Largest);
+public sealed record CleanupPreview(string[] Files, ulong Bytes, int Skipped);
 
 public static class StorageReader
 {
@@ -110,5 +112,78 @@ public static class StorageReader
             }
             catch (Exception e) when (depth > 0 && e is IOException or UnauthorizedAccessException) { skipped++; }
         }
+    }, token);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct ShFileOp
+    {
+        public IntPtr Hwnd;
+        public uint Func;
+        public string From;
+        public string? To;
+        public ushort Flags;
+        public int Aborted;
+        public IntPtr NameMappings;
+        public string? Title;
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SHFileOperation(ref ShFileOp op);
+
+    public static Task<CleanupPreview> PreviewCleanupAsync(string? directory, TimeSpan minAge, CancellationToken token) => Task.Run(() =>
+    {
+        string target = string.IsNullOrWhiteSpace(directory) ? Path.GetTempPath() : directory;
+        var root = new DirectoryInfo(target);
+        if (!root.Exists || (root.Attributes & FileAttributes.ReparsePoint) != 0)
+            return new CleanupPreview([], 0, 0);
+        var cutoff = DateTimeOffset.UtcNow - minAge;
+        var files = new List<string>();
+        ulong bytes = 0;
+        int skipped = 0;
+        foreach (var file in root.EnumerateFiles("*", new EnumerationOptions { IgnoreInaccessible = true, RecurseSubdirectories = false }))
+        {
+            token.ThrowIfCancellationRequested();
+            if (files.Count >= 500) break;
+            try
+            {
+                if ((file.Attributes & (FileAttributes.ReparsePoint | FileAttributes.System)) != 0) { skipped++; continue; }
+                if (file.LastWriteTimeUtc > cutoff.UtcDateTime) { skipped++; continue; }
+                bytes += (ulong)Math.Max(0, file.Length);
+                files.Add(file.FullName);
+            }
+            catch { skipped++; }
+        }
+        return new CleanupPreview(files.ToArray(), bytes, skipped);
+    }, token);
+
+    public static Task<(int Recycled, int Skipped, ulong Bytes)> RecycleFilesAsync(IEnumerable<string> paths, CancellationToken token) => Task.Run(() =>
+    {
+        int recycled = 0, skipped = 0;
+        ulong bytes = 0;
+        foreach (var file in paths)
+        {
+            token.ThrowIfCancellationRequested();
+            try
+            {
+                var info = new FileInfo(file);
+                if (!info.Exists || (info.Attributes & FileAttributes.ReparsePoint) != 0) { skipped++; continue; }
+                ulong len = (ulong)Math.Max(0, info.Length);
+                var op = new ShFileOp
+                {
+                    Func = 0x0003, // FO_DELETE
+                    From = info.FullName + "\0\0",
+                    Flags = 0x0040 | 0x0010 | 0x0004 | 0x0400 // FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI
+                };
+                if (SHFileOperation(ref op) == 0 && op.Aborted == 0 && !File.Exists(info.FullName))
+                {
+                    recycled++;
+                    bytes += len;
+                }
+                else skipped++;
+            }
+            catch { skipped++; }
+        }
+        AppLog.Current.Write("Storage", $"Moved {recycled} temp file(s) to Recycle Bin ({bytes} bytes), {skipped} skipped");
+        return (recycled, skipped, bytes);
     }, token);
 }

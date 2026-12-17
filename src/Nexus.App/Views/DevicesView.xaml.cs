@@ -38,6 +38,11 @@ public sealed partial class DevicesView : UserControl
     public Task ClearHistoryAsync() => Model.ClearHistoryAsync();
 
     private async void Refresh(object sender, RoutedEventArgs args) => await Model.RefreshAsync(true);
+    private async void OpenBluetoothSettings(object sender, RoutedEventArgs args)
+    {
+        AppLog.Current.Write("Devices", "Opened Windows Bluetooth settings");
+        await Windows.System.Launcher.LaunchUriAsync(new Uri("ms-settings:bluetooth"));
+    }
     private async void AlertsChanged(object sender, RoutedEventArgs args) => await SavePreferencesAsync();
     private async void PreferenceChanged(object sender, SelectionChangedEventArgs args) => await SavePreferencesAsync();
 

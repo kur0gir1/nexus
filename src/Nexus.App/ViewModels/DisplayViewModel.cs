@@ -13,6 +13,14 @@ public sealed class DisplayViewModel : HardwareViewModel
         token.ThrowIfCancellationRequested();
         Screens = screens;
         Status = screens.Length == 0 ? "Windows reported no active displays."
-            : $"Windows desktop modes  ·  Updated {DateTimeOffset.UtcNow.ToLocalTime():T}";
+            : $"Windows displays, brightness and modes  ·  Updated {DateTimeOffset.UtcNow.ToLocalTime():T}";
+    }
+
+    public async Task SetBrightnessAsync(DisplayInfo screen, int percent)
+    {
+        if (!screen.HasBrightness || string.IsNullOrEmpty(screen.BrightnessKind)) return;
+        bool ok = await Task.Run(() => DisplayProvider.SetBrightness(screen.DeviceName, screen.BrightnessKind!, percent));
+        Status = ok ? $"Set {screen.Name} brightness to {percent}%." : $"Could not adjust brightness on {screen.Name}.";
+        if (ok) await RefreshAsync();
     }
 }

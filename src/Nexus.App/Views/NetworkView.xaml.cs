@@ -33,7 +33,8 @@ public sealed partial class NetworkView : UserControl
     {
         if (active != null) return;
         active = new CancellationTokenSource();
-        Dns.IsEnabled = Ping.IsEnabled = Host.IsEnabled = false;
+        Dns.IsEnabled = Ping.IsEnabled = Discover.IsEnabled = Host.IsEnabled = false;
+        CancelDiscover.IsEnabled = true;
         Status.Text = "Checking…";
         try { Status.Text = await Diagnostics.CheckAsync(Host.Text, ReferenceEquals(sender, Ping), active.Token); }
         catch (Exception) { Status.Text = "Network diagnostic unavailable."; }
@@ -41,7 +42,28 @@ public sealed partial class NetworkView : UserControl
         {
             active.Dispose();
             active = null;
-            Dns.IsEnabled = Ping.IsEnabled = Host.IsEnabled = true;
+            Dns.IsEnabled = Ping.IsEnabled = Discover.IsEnabled = Host.IsEnabled = true;
+            CancelDiscover.IsEnabled = false;
         }
     }
+
+    private async void DiscoverLocal(object sender, RoutedEventArgs args)
+    {
+        if (active != null) return;
+        active = new CancellationTokenSource();
+        Dns.IsEnabled = Ping.IsEnabled = Discover.IsEnabled = Host.IsEnabled = false;
+        CancelDiscover.IsEnabled = true;
+        Status.Text = "Scanning local subnet (bounded to 8 seconds)…";
+        try { Status.Text = await Diagnostics.DiscoverLocalAsync(active.Token); }
+        catch (Exception) { Status.Text = "Local discovery unavailable."; }
+        finally
+        {
+            active.Dispose();
+            active = null;
+            Dns.IsEnabled = Ping.IsEnabled = Discover.IsEnabled = Host.IsEnabled = true;
+            CancelDiscover.IsEnabled = false;
+        }
+    }
+
+    private void CancelCheck(object sender, RoutedEventArgs args) => active?.Cancel();
 }

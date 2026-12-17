@@ -41,8 +41,10 @@ public sealed partial class MainWindow : Window
         catch (Exception) { Warn("Couldn’t load local settings. Using defaults."); }
         if (closing) return;
         Root.RequestedTheme = preferences.Theme;
+        AppLog.Current.Write("App", $"Started ({(ElevationService.IsElevated() ? "Administrator" : "Standard user")})");
         tray = new TrayService(this, Restore, () => { exitRequested = true; Close(); });
-        pages["Settings"] = new SettingsView(preferences, theme => Root.RequestedTheme = theme, Warn, SetBackground, ExportAsync);
+        pages["Settings"] = new SettingsView(preferences, theme => Root.RequestedTheme = theme, Warn,
+            SetBackground, SetStartMinimized, RequestExitForElevation, ExportAsync, ExportLogAsync);
         var overview = new OverviewView(dashboard);
         pages["Overview"] = overview;
         pages["Network"] = new NetworkView(dashboard);
@@ -92,6 +94,7 @@ public sealed partial class MainWindow : Window
 
     private void Warn(string message)
     {
+        AppLog.Current.Write("Notice", message);
         Notice.Message = message;
         Notice.IsOpen = true;
     }
@@ -117,6 +120,8 @@ public sealed partial class MainWindow : Window
         if (devices != null) await devices.StopAsync();
         await ActivityMonitor.Current.StopAsync();
         await preferences.FlushAsync();
+        AppLog.Current.Write("App", "Closed cleanly");
+        await AppLog.Current.FlushAsync();
         AppWindow.Closing -= OnClosing;
         Close();
     }

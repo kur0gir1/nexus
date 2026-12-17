@@ -39,5 +39,31 @@ public static class ControlChecks
             catch (InvalidOperationException) { blocked = true; }
             Check(blocked, "Unexpected startup host must be refused");
         }
+
+        Check(!ProcessControl.CanTerminate(4, "System").Allowed, "Protect System PID");
+        Check(!ProcessControl.CanTerminate(Environment.ProcessId, "Nexus.App.exe").Allowed, "Protect self PID");
+        Check(!ProcessControl.CanTerminate(1234, "lsass.exe").Allowed, "Protect lsass");
+        Check(ProcessControl.CanTerminate(99999, "notepad.exe").Allowed, "Allow normal user process");
+
+        Check(LenovoPowerProvider.IsSafeThermalMode(1) && LenovoPowerProvider.IsSafeThermalMode(2) && LenovoPowerProvider.IsSafeThermalMode(3), "Safe Lenovo modes");
+        Check(!LenovoPowerProvider.IsSafeThermalMode(255) && LenovoPowerProvider.ThermalModeName(255) == "Custom", "Reject unsafe thermal mode write");
+        var lenovo = LenovoPowerProvider.Read();
+        if (lenovo.Supported) Console.WriteLine($"Lenovo WMI: {lenovo.Summary}");
+
+        Check(Diagnostics.IsPrivateIpv4(System.Net.IPAddress.Parse("192.168.1.5")) && !Diagnostics.IsPrivateIpv4(System.Net.IPAddress.Parse("8.8.8.8")), "Private IPv4 check");
+
+        var logDir = Directory.CreateTempSubdirectory("nexus-log-");
+        try
+        {
+            var logPath = Path.Combine(logDir.FullName, "test.log");
+            var log = new AppLog(logPath);
+            log.Write("Test", "First entry\nsecond line");
+            var (text, count, bytes) = await log.ReadRecentAsync(10);
+            Check(count == 1 && bytes > 0 && text.Contains("First entry second line"), "Log persistence");
+            await log.ClearAsync();
+            var (_, afterClear, _) = await log.ReadRecentAsync(10);
+            Check(afterClear == 0 && !File.Exists(logPath), "Log clear");
+        }
+        finally { logDir.Delete(true); }
     }
 }

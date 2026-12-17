@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.10.4 |
+| Specification version | 0.11.0 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -90,7 +90,7 @@ These decisions establish the baseline. Exact Windows App SDK, .NET and Rust ver
 
 **ADR-011.** Keep interactive display, power and audio providers in managed background tasks so COM, WinRT and confirmation handling stay together. Only the Rust engine samples global monitoring data.
 
-**ADR-012 (PERF-002).** DXGI and PDH join adapter counters by LUID. Use the busiest engine on physical node 0 and adapter-wide memory because sysinfo reports dedicated memory for the current process only. Vendor temperatures remain unsupported.
+**ADR-012 (PERF-002).** DXGI and PDH join adapter counters by LUID using the busiest engine on physical node 0 and adapter-wide memory because sysinfo reports dedicated memory for the current process only. Optional dynamic loading of `nvml.dll` (no build/SDK dependency) adds NVIDIA GPU temperature (°C) when present, falling back to unavailable on other vendors or missing drivers.
 
 ### 3.1 Logical architecture
 
@@ -429,8 +429,8 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | M0 | Implemented | ARCH-001 scaffold. Windows 11 x64 build 26300, SDK 26100, Visual Studio 18 Community, .NET 10.0.302 and Rust 1.99.1 MSVC. Release build, Rust/managed tests, UI smoke, resize, close and missing/ABI-404 tests passed (see `tests/integration/windows.md`). Standard-user (non-elevated) and visual restart checks remain. |
 | M1 | In progress | Hardware capability verification pending. |
 | M2 | In progress | Integrating independent providers. |
-| M3 | In progress | `DEV-008` implemented for 2.4 GHz USB/HID peripherals (`UsbHidProvider`): live battery reads verified on Akko 2.4G Wireless Keyboard (`0x3151:0x5006` via `0xF7` feature report) and Akko 2.4G Wireless Mouse (`0x38EE:0x000C` via `0x1A` vendor report), plus generic wireless USB dongle enumeration. Other vendor adapters and controls remain planned. |
-| M4 | In progress | Session tracking and local alert rules. No audio processing or automatic changes to system profiles. |
+| M3 | In progress | `PERF-005` (confirmed process termination), `PWR-003` (isolated Lenovo LOQ/Legion WMI thermal profile & CPU/GPU temps), `DEV-008` (Akko 2.4G keyboard/mouse + wireless USB dongles), `DEV-009` (Windows Bluetooth Settings launcher), `DSP-002` (15s auto-rollback mode switching), `DSP-003` (WMI internal + DDC/CI brightness), `NET-003` (opt-in bounded local `/24` discovery), and `STO-003` (confirmed Recycle Bin temp cleanup) implemented and unit-tested. `DEV-010` (Android companion) remains a separate future project. |
+| M4 | In progress | `GAME-001/002/003` (playtime + on-launch power profile apply & exit restore; no FPS overlay), `AUTO-001–004` (opt-in local alerts + safe power/brightness actions with loop/conflict guards and persistent logging). `AUD-003/004` (system-wide Windows COM APO audio processing) remains deferred pending driver/signing feasibility (`OPEN-005`). |
 | M5 | In progress | Unsigned per-user ZIP (`scripts/package.ps1`) and Inno Setup 6 `.exe` wizard (`scripts/installer.ps1` -> `NEXUS-Setup-win-x64.exe`, Start Menu shortcut, Windows Settings Uninstall, preserves `%LOCALAPPDATA%\Nexus`). See `docs/distribution.md`. Clean-machine, cross-version, license audit and signing remain. |
 | ARCH-001 | Implemented | ABI v1, managed wrapper, lifecycle tests and caller-owned UTF-8 buffer. Cargo check with tests compiled. Lifecycle, missing DLL and incompatible ABI checks passed. |
 | SET-001 | Implemented | Theme, refresh rate and SQLite v1. Release build passed. Runtime and restart checks pending. |
@@ -440,16 +440,17 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | DEV-005/006, SET-004 | Implemented in Devices | devices.v1 holds up to 1024 samples. Save changes or hourly, retain 1/7/30 days (default 7), clear with confirmation. Optional alerts re-arm after five percentage points of recovery and 30 minutes. Diagnostic export pending. |
 | DEV-008 | Implemented | Isolated `UsbHidProvider` runs alongside `BluetoothProvider` in `DevicesViewModel`. Verified unit tests and live reads on Akko 2.4G Wireless Keyboard (`69%`) and Mouse (`81%`); non-battery wireless receivers show `Battery reporting unsupported`. |
 | DSP-001 | Implemented | Active display paths and driver modes via user32, integer Hz. Multi-display checks pending. |
-| DSP-002 | Deferred | No reliable timed rollback test on target displays. |
-| PWR-001/002, AUD-001 | Implemented | Battery capacity, Windows plans, Core Audio endpoints, multimedia defaults and confirmed volume/mute changes. Controls need live validation. |
-| PERF-002–004 | Implemented | Adapter-wide memory, load, 60 samples (`Trend.xaml`), dashboard bounds/search checks and live DXGI/PDH GPU reading observed in `EngineChecks`. Temperature unavailable. Side-by-side live validation pending. |
+| DSP-002 | Implemented | `ChangeDisplaySettingsEx` `CDS_TEST` pre-check, temporary apply (no registry write), and 15-second auto-rollback confirmation dialog (`DisplayView`). Live mode-switch hardware test pending. |
+| DSP-003 | Implemented | Internal display WMI brightness (`WmiMonitorBrightness` / `WmiMonitorBrightnessMethods`) and external DDC/CI (`dxva2.dll`). Live WMI readout verified; external DDC/CI check pending. |
+| PWR-001/002/003, AUD-001 | Implemented | Battery capacity, Windows plans, isolated Lenovo LOQ/Legion WMI thermal profile (`LenovoPowerProvider` — live read verified: `Custom`, CPU/GPU temps; admin-gated safe writes `Quiet`/`Balance`/`Performance`), Core Audio endpoints, multimedia defaults and confirmed volume/mute changes. Live write checks pending. |
+| PERF-002–005 | Implemented | Adapter-wide memory, load, dynamic `nvml.dll` GPU temperature (live RTX 3050 read verified), 60 samples (`Trend.xaml`), process search, and confirmed process termination (`ProcessControl` with system-PID guards). |
 | AUD-002 | Implemented | Local preset editor per endpoint. Definitions do not process audio. |
-| SET-002/003 | Implemented | Tray close and Windows sign-in disabled by default. On opt-in, HKCU Run starts the current executable and the tray reduces sample frequency to 15 seconds. Needs real opt-in test. |
+| SET-002/003 | Implemented | Tray mode, Windows sign-in (`HKCU\...\Run\Nexus.App`), Start minimized (`start_minimized`), explicit UAC elevation (`ElevationService.RestartElevated`), and persistent local activity logs (`%LOCALAPPDATA%\Nexus\nexus.log` with view/export/confirmed clear in Settings). Needs non-elevated opt-in test. |
 | SET-004 export | Implemented | User-selected local JSON file, only versions, observation time, error and inventory counts. |
-| STO-001/002 | Implemented | Drive counters plus MSFT_Volume, cancellable read-only folder analysis. Runtime checks pending. |
-| NET-001/002 | Implemented | Adapter readings, DNS lookup or one ICMP request to a user-provided destination, five-second deadline. Loopback DNS/ping and invalid-host checks passed in `DashboardChecks`. No automatic probes. |
-| GAME-001/003 | Implemented for playtime | Up to 32 executable identities by filename and hashed path. Count consecutive observations, no FPS provider. |
-| AUTO-001–004 | Implemented | Opt-in local alerts, power conditions, cooldown, per-session status. No arbitrary commands or changes to OS settings. |
+| STO-001–003 | Implemented | Drive counters plus `MSFT_Volume`, cancellable read-only folder analysis, and confirmed reversible user-Temp cleanup to Recycle Bin (`SHFileOperation` `FOF_ALLOWUNDO`, unit-tested). |
+| NET-001–003 | Implemented | Adapter readings, DNS lookup or single ICMP ping (5s bound), and opt-in bounded local private `/24` discovery (8s bound, cancellable). No automatic probes. |
+| GAME-001–003 | Implemented for playtime & profiles | Up to 32 executable identities by filename and hashed path, consecutive playtime accounting, and optional per-game Windows power plan apply/restore on exit. No FPS provider. |
+| AUTO-001–004 | Implemented | Opt-in local alerts and safe power/brightness actions, power conditions, cooldown, loop guard, per-session status and persistent `AppLog` entries. No arbitrary shell commands. |
 
 For a partial milestone, add a per-requirement status row here with ID, status, actual evidence and remaining work; do not duplicate the requirement text.
 
@@ -487,3 +488,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.10.2 | 2026-12-17 | Restore missing compiled views and PRI at publish. Packaged launch, navigation, resize, close, reinstall, same-version rollback and uninstall passed. Both missing DLL and ABI 404 tests passed. |
 | 0.10.3 | 2026-12-17 | Move `Trend` chart to XAML theme resources, adjust `PerformanceView` grid sizing, add `DashboardChecks` (retention, stale state, process search, loopback diagnostics), add `README.md` and `tests/integration/windows.md`. Verified Release build, 5 Rust tests, all managed checks, `cargo fmt`, `cargo clippy`, and `-Desktop` UI smoke/ABI failure suite. |
 | 0.10.4 | 2026-12-17 | Add `DEV-008` 2.4 GHz USB/HID provider (`UsbHidProvider`) with read-only Akko/RongYuan (`0x3151` `0xF7`) and Akko/Yinchen (`0x38EE` `0x1A`) battery adapters plus wireless dongle discovery, and add clickable per-user Inno Setup 6 Windows `.exe` installer (`scripts/nexus.iss`, `scripts/installer.ps1`). |
+| 0.11.0 | 2026-12-17 | Add `LICENSE` (MIT), `SECURITY.md`, `ACCESSIBILITY.md`, `CONTRIBUTING.md`, expanded `README.md`; add persistent `AppLog` (`nexus.log`), Start minimized, and explicit UAC `Restart as administrator` in Settings; add dynamic NVML GPU temperature (`PERF-002`), confirmed process termination (`PERF-005`), WMI/DDC-CI brightness (`DSP-003`) & 15s rollback mode switching (`DSP-002`), Lenovo LOQ WMI thermal adapter (`PWR-003`), Windows Bluetooth Settings action (`DEV-009`), bounded local network discovery (`NET-003`), confirmed Recycle Bin temp cleanup (`STO-003`), per-game power profile restore (`GAME-002`), and safe automation actions (`AUTO-001–004`). |

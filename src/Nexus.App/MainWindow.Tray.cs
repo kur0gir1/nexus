@@ -5,6 +5,7 @@ public sealed partial class MainWindow
     private Services.TrayService? tray;
     private bool background, exitRequested;
     private bool launchInTray = Environment.GetCommandLineArgs().Contains("--background");
+    private bool startMinimized;
 
     private bool SetBackground(bool enabled)
     {
@@ -12,9 +13,32 @@ public sealed partial class MainWindow
         background = enabled && tray.TryShow(devices?.Summary ?? "NEXUS");
         if (!background) tray.Hide();
         if (enabled && !background) Warn("Can’t create a tray icon. NEXUS will exit when closed.");
-        if (launchInTray && background) HideToTray();
-        launchInTray = false;
+        ApplyInitialMinimize();
         return background;
+    }
+
+    private void SetStartMinimized(bool enabled)
+    {
+        startMinimized = enabled;
+        ApplyInitialMinimize();
+    }
+
+    private void ApplyInitialMinimize()
+    {
+        if (closing || Environment.GetCommandLineArgs().Contains("--smoke-test")) return;
+        if (!launchInTray && !startMinimized) return;
+        launchInTray = false;
+        startMinimized = false;
+        if (background) HideToTray();
+        else if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)
+            presenter.Minimize();
+    }
+
+    private void RequestExitForElevation()
+    {
+        Services.AppLog.Current.Write("App", "Restarting with administrator privileges");
+        exitRequested = true;
+        Close();
     }
 
     private void HideToTray()
@@ -52,5 +76,20 @@ public sealed partial class MainWindow
             await Windows.Storage.FileIO.WriteTextAsync(file, System.Text.Json.JsonSerializer.Serialize(report));
         }
         catch (Exception) { Warn("Couldn’t export diagnostics. Choose a writable location."); }
+    }
+
+    private async Task ExportLogAsync()
+    {
+        try
+        {
+            var picker = new Windows.Storage.Pickers.FileSavePicker { SuggestedFileName = "Nexus-activity-log" };
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
+            picker.FileTypeChoices.Add("Log text", new List<string> { ".log", ".txt" });
+            var file = await picker.PickSaveFileAsync();
+            if (file == null) return;
+            await Windows.Storage.FileIO.WriteTextAsync(file, await Services.AppLog.Current.ReadAllAsync());
+            Services.AppLog.Current.Write("Log", "Exported persistent activity log");
+        }
+        catch (Exception) { Warn("Couldn’t export activity log. Choose a writable location."); }
     }
 }

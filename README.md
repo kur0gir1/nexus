@@ -1,12 +1,43 @@
 # NEXUS for Windows 11
 
-NEXUS is a local system monitor and control center. Open **Overview** to see CPU load, physical memory, uptime, power and connected peripherals. **Performance** adds GPU counters and process search. The first CPU and network rates need two observations.
+> **Your system. Your control.**
 
-The canonical [specification](specs.md) tracks scope and verification. This is an unsigned x64 preview. Read the [Windows test record](tests/integration/windows.md) for hardware limitations.
+NEXUS is a lightweight, local-first, native Windows 11 control center built with **WinUI 3 (C#)** and a **Rust native telemetry engine** (`nexus_engine.dll`). It unifies real-time system monitoring, Bluetooth & 2.4 GHz wireless peripheral battery tracking, display/power/audio controls, network diagnostics, storage analysis, game session profiles, and local automation in a single Fluent Design desktop app—with no cloud account, no telemetry uploads, and no vendor bloat.
 
-## Build and run
+- **Specification:** [specs.md](specs.md) (canonical requirements, architecture, ADRs, and status)
+- **Distribution & Installer:** [docs/distribution.md](docs/distribution.md)
+- **Windows Test Record:** [tests/integration/windows.md](tests/integration/windows.md)
+- **Security:** [SECURITY.md](SECURITY.md) · **Accessibility:** [ACCESSIBILITY.md](ACCESSIBILITY.md) · **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md) · **License:** [LICENSE](LICENSE) (MIT)
 
-Use Windows 11 x64, the .NET SDK selected by `global.json`, Rust 1.99.1 with the x86_64-pc-windows-msvc target, Visual Studio C++ build tools with MSVC and Windows SDK 10.0.26100, and PowerShell 7.2 or later. The build uses the .NET CLI and needs no WinUI project template. A first restore needs access to NuGet and crates.io.
+## Features
+
+| Module | Capabilities |
+|---|---|
+| **Overview** | Live CPU utilization, physical RAM, system uptime, active GPU/network summary, internal battery, and connected wireless peripherals. |
+| **Performance** | 60-sample CPU/RAM/GPU trend charts, DXGI/PDH GPU load & memory, NVIDIA NVML GPU temperature (when `nvml.dll` is present), searchable process list, and user-confirmed process termination. |
+| **Power** | Laptop battery health/capacity/AC status, confirmed Windows power plan switching, and isolated Lenovo LOQ/Legion WMI thermal mode & fan/charge readouts/controls when supported. |
+| **Devices** | Paired Bluetooth Classic/LE battery monitoring (Windows properties + GATT `0x180F`/`0x2A19`), 2.4 GHz USB/HID peripheral battery adapters (verified read-only Akko/RongYuan `0x3151` keyboards & Akko/Yinchen `0x38EE` mice + wireless dongle discovery), battery history, low-battery alerts with hysteresis, and Windows Bluetooth actions. |
+| **Audio** | Active input/output endpoints, defaults, confirmed volume/mute controls, and per-endpoint EQ preset definitions *(saved definitions; system-wide APO processing is not yet implemented)*. |
+| **Display** | Connected monitors, resolutions, refresh modes, internal WMI & external DDC/CI brightness controls, and confirmed display mode switching with 15-second automatic rollback. |
+| **Network** | Live adapter throughput, local IPs, on-demand DNS/ICMP diagnostics, and opt-in bounded local network discovery. |
+| **Storage** | Drive capacity, volume health, cancellable read-only folder size analysis, and confirmed reversible temp-file cleanup (Recycle Bin). |
+| **Gaming** | Opt-in playtime tracking for registered `.exe` files with optional per-game power/brightness profile apply & exit restore. |
+| **Automation** | Opt-in declarative rules triggered by power source, device connection/low battery, or game sessions—supporting local alerts and verified safe actions with loop/conflict guards. |
+| **Settings** | System/Light/Dark theme, sampling rate, tray background mode, launch at Windows sign-in, start minimized, optional UAC elevation (`Restart as administrator`), persistent activity logs (view/export/clear), and privacy-safe diagnostic export. |
+
+## Install and Run
+
+### Option 1: Windows Setup Installer (`.exe`)
+Build the clickable per-user installer (requires [Inno Setup 6](https://jrsoftware.org/isinfo.php): `winget install --id JRSoftware.InnoSetup --exact`):
+
+```powershell
+./scripts/installer.ps1
+```
+
+Then double-click `artifacts\installer\NEXUS-Setup-win-x64.exe` for a standard Windows setup wizard (per-user `%LOCALAPPDATA%\Programs\NEXUS`, Start Menu shortcut, Windows Settings uninstall, preserves local data).
+
+### Option 2: Build and Run from Source
+Requires Windows 11 x64, .NET SDK (`global.json`), Rust (`x86_64-pc-windows-msvc`), Visual Studio C++ Build Tools + Windows SDK `10.0.26100`, and PowerShell 7.2+:
 
 ```powershell
 dotnet restore NEXUS.sln --locked-mode
@@ -14,31 +45,23 @@ dotnet build NEXUS.sln -c Release --no-restore
 & ./src/Nexus.App/bin/Release/net10.0-windows10.0.26100.0/win-x64/Nexus.App.exe
 ```
 
-MSBuild invokes Cargo with the lockfile, matching x64 target and configuration. Keep the DLL, WinUI resources and runtime files beside the app. If the DLL is missing or incompatible, rebuild the solution or reinstall the entire release.
+MSBuild automatically compiles `native/nexus-ffi` (`nexus_engine.dll`) with Cargo's lockfile and copies it alongside the WinUI binaries.
 
-For a clickable Windows `.exe` installer (Start Menu shortcut + Windows Settings uninstall) or per-user ZIP update, see [distribution and rollback](docs/distribution.md). Run the app as a standard user. Close it before replacing a build.
+## Data, Logs, and Privacy
 
-## Using NEXUS
-
-- In **Devices**, NEXUS lists paired Bluetooth peripherals and connected 2.4 GHz USB receivers (including verified read-only HID battery support for Akko/RongYuan `0x3151` keyboards and Akko/Yinchen `0x38EE` mice). Refresh can request access to connected Bluetooth LE peripherals. Pairing or plugging in a dongle alone does not guarantee battery reporting. Configure low-battery alerts, retention and clearing on this page.
-- **Power** and **Audio** request confirmation before changing a plan, volume or mute. EQ presets are saved definitions only. **Display** lists modes without switching them.
-- **Network** resolves a host or sends a single ping on request. **Storage** shows volume health and analyzes a selected folder without deleting files.
-- **Gaming** tracks playtime for registered executables while NEXUS runs. **Automation** can show local notifications for selected events. Both are opt-in.
-- **Settings** controls theme, refresh rate, tray monitoring, sign-in and local diagnostics. Closing exits unless tray mode is enabled. Use the tray menu to exit in that case.
-
-Data lives in `%LOCALAPPDATA%\Nexus\nexus.db`. System history uses a 60-sample memory buffer. Device history stays on this PC. The app requires no account and does not upload diagnostics.
+- Local SQLite database: `%LOCALAPPDATA%\Nexus\nexus.db`
+- Persistent activity logs: stored locally in `%LOCALAPPDATA%\Nexus\nexus.log` until explicitly cleared by the user (with confirmation) in **Settings**.
+- Closing the window exits NEXUS completely unless **Tray mode** is enabled in **Settings** (use **Exit** on the tray icon to stop background monitoring).
 
 ## Verification
 
-Run from the repository root. The desktop suite needs an unlocked interactive session and Windows PowerShell 5.1. It opens test instances of NEXUS, visits the pages, resizes, checks native loading failures and exits. It does not exercise hardware writes.
-
 ```powershell
-./scripts/test.ps1              # Release build, Rust and managed checks
-./scripts/test.ps1 -Desktop     # Also run the interactive Windows checks
+./scripts/test.ps1              # Release build, Rust tests, and managed checks
+./scripts/test.ps1 -Desktop     # Also run interactive WinUI UI Automation & ABI failure tests
 cargo fmt --manifest-path native/Cargo.toml --all -- --check
 cargo clippy --manifest-path native/Cargo.toml --workspace --all-targets --locked -- -D warnings
 ```
 
-## Dependencies and distribution
+## Dependencies and License
 
-NuGet and Cargo lockfiles pin the dependency graphs. WinUI and Windows App SDK binaries come from Microsoft's NuGet packages. CommunityToolkit.Mvvm and Microsoft.Data.Sqlite use MIT licenses. SQLitePCLRaw supplies the native SQLite library. Rust uses sysinfo (MIT), Windows bindings and Serde (MIT or Apache-2.0). The engine links the Windows system libraries and builds from the source in `native/`. Preserve upstream notices, review the bundled runtime licenses and complete signing and clean-machine checks before public distribution.
+Released under the [MIT License](LICENSE). NuGet (`packages.lock.json`) and Cargo (`native/Cargo.lock`) pin all dependencies: Microsoft Windows App SDK, CommunityToolkit.Mvvm (MIT), Microsoft.Data.Sqlite (MIT), SQLitePCLRaw, `sysinfo` (MIT), `windows` (MIT/Apache-2.0), and `serde` (MIT/Apache-2.0). See [docs/distribution.md](docs/distribution.md) for redistribution notes.

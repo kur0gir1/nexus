@@ -14,14 +14,15 @@ Executed from repository root on 2026-12-17:
 
 - `./scripts/test.ps1`
   - `dotnet restore NEXUS.sln --locked-mode` and `dotnet build NEXUS.sln -c Release --no-restore`: succeeded (0 warnings, 0 errors; compiled XBF views including `Views\Trend.xbf`).
-  - `cargo test --manifest-path native/Cargo.toml --locked --workspace --release --target x86_64-pc-windows-msvc`: 5/5 passed (`nexus-core`: 4, `nexus-ffi`: 1).
-  - `Nexus.App.Tests` (Release): passed engine lifecycle and live sampling, SQLite preferences/migrations/concurrency/restart/validation, Bluetooth state/history/alert policy, hardware control validation, storage analysis and cancellation, game/automation rules, dashboard bounds/stale-sample/units/process search, and local DNS/loopback ping diagnostics.
+  - `cargo test --manifest-path native/Cargo.toml --locked --workspace --release --target x86_64-pc-windows-msvc`: 6/6 passed (`nexus-core`: 5 including `nvml_temperature_matches_nvidia_adapters_only`, `nexus-ffi`: 1).
+  - `Nexus.App.Tests` (Release): passed engine lifecycle and live sampling (including NVML GPU temp), SQLite preferences/migrations/concurrency/restart/validation, Bluetooth & 2.4 GHz USB/HID protocol and live reads, hardware controls (including `ProcessControl` guards, `LenovoPowerProvider` validation/live WMI read, `Diagnostics.IsPrivateIpv4`, and persistent `AppLog` write/read/clear), storage analysis/cancellation/temp cleanup preview, game/automation rules & action dispatch, dashboard bounds/stale-sample/units/process search, and local DNS/loopback ping diagnostics.
 - `./scripts/test.ps1 -Desktop`
   - `tests/integration/smoke.ps1 -Resize`: launched `Nexus.App.exe --smoke-test`, navigated all 11 pages (`Overview`, `Performance`, `Power`, `Devices`, `Audio`, `Display`, `Network`, `Gaming`, `Storage`, `Automation`, `Settings`), resized window, and exited cleanly with code 0.
   - `tests/integration/engine-failures.ps1`: verified actionable diagnostics, continued navigation to `Settings`, and clean shutdown for both missing `nexus_engine.dll` and incompatible ABI (`404`) fixtures.
 - `cargo fmt --manifest-path native/Cargo.toml --all -- --check`: passed.
 - `cargo clippy --manifest-path native/Cargo.toml --workspace --all-targets --locked -- -D warnings`: passed (0 warnings).
-- Live native engine telemetry observed during `EngineChecks`: CPU delta, physical memory used/total, uptime, DXGI/PDH GPU utilization and dedicated/shared memory (`NVIDIA GeForce RTX 3050 6GB Laptop GPU`), process/adapter/drive inventories, and internal battery percentage.
+- Live native engine telemetry observed during `EngineChecks`: CPU delta, physical memory used/total, uptime, DXGI/PDH/NVML GPU utilization, temperature (`64 °C`), and dedicated/shared memory (`NVIDIA GeForce RTX 3050 6GB Laptop GPU`), process/adapter/drive inventories, and internal battery percentage.
+- Live Lenovo LOQ WMI telemetry observed during `ControlChecks` (`PWR-003`): `Lenovo WMI: Thermal mode: Custom  ·  CPU 82 °C  ·  GPU 63 °C`.
 - Live 2.4 GHz USB/HID peripheral telemetry observed during `DeviceChecks` (`DEV-008`):
   - `Akko 2.4G Wireless Keyboard` (`VID 0x3151`, `PID 0x5006`, `0xFFFF:0x0002` `0xF7` feature report): `Available`, `Battery 69%`.
   - `Akko 2.4G Wireless Mouse` (`VID 0x38EE`, `PID 0x000C`, `0xFF1C:0x0092` `0x1A` vendor report): `Available`, `Battery 81%`.
@@ -30,11 +31,12 @@ Executed from repository root on 2026-12-17:
 
 ## Hardware and Feature Limitations
 
-- **GPU temperatures:** Unavailable; no vendor thermal API (such as NVML) is integrated (ADR-012).
-- **Display mode switching (`DSP-002`):** Deferred because reliable timed rollback has not been verified on target displays. The Display page is read-only.
-- **Audio EQ (`AUD-002`):** Local per-endpoint preset definitions only; audio signal processing (`AUD-003`) is not implemented.
-- **Gaming (`GAME-001/003`):** Tracks playtime for registered executables while NEXUS runs; no FPS/frame-time provider and no automatic profile switching (`GAME-002`).
-- **Automation (`AUTO-001–004`):** Opt-in local notifications only; no arbitrary commands or automatic OS setting changes.
+- **GPU temperatures:** Supported on NVIDIA GPUs via dynamic `nvml.dll` (`DXGI / PDH / NVML`); unavailable on Intel/AMD or systems without NVML (ADR-012).
+- **Display mode switching (`DSP-002`) & brightness (`DSP-003`):** Implemented with `CDS_TEST`, 15-second auto-rollback, WMI internal brightness, and DDC/CI external monitor brightness; external monitor DDC/CI and live mode-switch rollback still need physical validation on external displays.
+- **Audio EQ (`AUD-002`):** Local per-endpoint preset definitions only; system-wide Windows COM APO audio processing (`AUD-003`) is deferred pending driver/signing feasibility (`OPEN-005`).
+- **Gaming (`GAME-001–003`):** Tracks playtime and applies/restores optional Windows power plan profiles on launch/exit; no FPS/frame-time provider.
+- **Automation (`AUTO-001–004`):** Opt-in local notifications and safe power/brightness actions with loop guards and persistent logging; no arbitrary shell commands.
+- **Android companion (`DEV-010`):** Separate future project per `specs.md`.
 - **Bluetooth battery monitoring:** Depends on connected peripherals exposing Windows battery properties or GATT Battery Service (`0x180F` / `0x2A19`). Component labels (left/right/case) are shown only when descriptor evidence exists. Paired peripherals were not actively connected during this automated run.
 - **2.4 GHz USB/HID peripherals:** Read-only battery queries are implemented for verified Akko/RongYuan (`0x3151`) and Akko/Yinchen (`0x38EE`) receivers; other wireless USB receivers are enumerated with `Battery reporting unsupported` until a verified read-only protocol is added.
 - **Distribution preview:** Unsigned per-user x64 ZIP and Inno Setup 6 `.exe` installer requiring an installed .NET 10 x64 runtime (see `docs/distribution.md`).

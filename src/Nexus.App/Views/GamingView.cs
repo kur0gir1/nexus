@@ -47,12 +47,35 @@ public sealed partial class GamingView : UserControl
         {
             labels.Clear();
             list.Children.Clear();
+            PowerPlan[] plans = [];
+            try
+            {
+                var (active, others) = PowerProvider.ReadPlans();
+                plans = (active != null ? new[] { active }.Concat(others) : others).OrderBy(p => p.Name).ToArray();
+            }
+            catch { }
             foreach (var game in monitor.Games)
             {
                 var title = monitor.Games.Count(g => string.Equals(g.Name, game.Name, StringComparison.OrdinalIgnoreCase)) > 1
                     ? $"{game.Name} · {game.Identity[..8]}" : game.Name;
                 var label = new TextBlock { TextWrapping = TextWrapping.Wrap };
                 labels.Add(game, label);
+                var profile = new ComboBox { Header = "On-launch power profile (restored on exit)", MinWidth = 240 };
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(profile, $"Power profile for {title}");
+                profile.Items.Add("No profile change");
+                int selected = 0;
+                for (int i = 0; i < plans.Length; i++)
+                {
+                    profile.Items.Add(plans[i].Name);
+                    if (string.Equals(game.PowerPlanId, plans[i].Id.ToString("D"), StringComparison.OrdinalIgnoreCase))
+                        selected = i + 1;
+                }
+                profile.SelectedIndex = selected;
+                profile.SelectionChanged += (_, _) =>
+                {
+                    int idx = profile.SelectedIndex;
+                    monitor.SetGamePowerPlan(game, idx > 0 && idx <= plans.Length ? plans[idx - 1].Id.ToString("D") : null);
+                };
                 var remove = new Button { Content = "Remove" };
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(remove, $"Remove {title}");
                 remove.Click += async (_, _) =>
@@ -65,7 +88,7 @@ public sealed partial class GamingView : UserControl
                 list.Children.Add(new Border { Style = (Style)Application.Current.Resources["Surface"],
                     Child = new StackPanel { Spacing = 8, Children = {
                         new TextBlock { Text = title, FontSize = 18, TextWrapping = TextWrapping.Wrap },
-                        label, remove
+                        label, profile, remove
                     }} });
             }
         }

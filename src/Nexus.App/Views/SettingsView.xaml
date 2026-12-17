@@ -22,10 +22,34 @@
    </Border>
    <Border Style="{StaticResource Surface}">
     <StackPanel Spacing="12">
-     <TextBlock Text="Background activity" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+     <TextBlock Text="Background and startup" Style="{ThemeResource SubtitleTextBlockStyle}"/>
      <ToggleSwitch x:Name="BackgroundToggle" IsEnabled="False" Header="Keep monitoring in the system tray when I close NEXUS"/>
      <ToggleSwitch x:Name="StartupToggle" Header="Start NEXUS when I sign in" IsEnabled="False"/>
-     <TextBlock Text="Use Exit on the tray icon to stop monitoring. Sign-in starts minimized only when tray mode is on." TextWrapping="Wrap"/>
+     <ToggleSwitch x:Name="MinimizedToggle" Header="Start NEXUS minimized" IsEnabled="False"/>
+     <TextBlock Text="When tray mode is enabled, starting minimized hides NEXUS to the system tray (15-second background polling). Otherwise it starts minimized on the taskbar. Use Exit on the tray icon to stop monitoring." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+    </StackPanel>
+   </Border>
+   <Border Style="{StaticResource Surface}">
+    <StackPanel Spacing="10">
+     <TextBlock Text="Administrator privileges" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+     <TextBlock x:Name="PrivilegeStatus" TextWrapping="Wrap"/>
+     <TextBlock Text="NEXUS runs as a standard user by default. Elevate only when needed for vendor thermal controls or managing elevated processes." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+     <Button x:Name="ElevateButton" Content="Restart as administrator"/>
+    </StackPanel>
+   </Border>
+   <Border Style="{StaticResource Surface}">
+    <StackPanel Spacing="12">
+     <TextBlock Text="Persistent activity log" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+     <TextBlock x:Name="LogSummary" Text="Loading local activity log…" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+     <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button x:Name="RefreshLogButton" Content="Refresh"/>
+      <Button x:Name="ExportLogButton" Content="Export full log"/>
+      <Button x:Name="ClearLogButton" Content="Clear logs"/>
+     </StackPanel>
+     <TextBox x:Name="LogOutput" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" Height="180"
+              ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+              FontFamily="Consolas" FontSize="12" AutomationProperties.Name="Persistent activity log entries"/>
+     <TextBlock Text="Logs persist locally in %LOCALAPPDATA%\Nexus\nexus.log across restarts until you clear them." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
     </StackPanel>
    </Border>
    <Border Style="{StaticResource Surface}">
