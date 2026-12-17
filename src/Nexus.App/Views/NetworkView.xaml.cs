@@ -35,7 +35,7 @@ public sealed partial class NetworkView : UserControl
         active = new CancellationTokenSource();
         Dns.IsEnabled = Ping.IsEnabled = Host.IsEnabled = false;
         Status.Text = "Checking…";
-        try { Status.Text = await Diagnostics.CheckAsync(Host.Text, sender == Ping, active.Token); }
+        try { Status.Text = await Diagnostics.CheckAsync(Host.Text, ReferenceEquals(sender, Ping), active.Token); }
         catch (Exception) { Status.Text = "Network diagnostic unavailable."; }
         finally
         {

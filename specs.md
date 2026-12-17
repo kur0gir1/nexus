@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.10.0 |
+| Specification version | 0.10.1 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -482,3 +482,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.9.0 | 2026-12-17 | Add game session tracking and opt-in local notifications. |
 | 0.9.1 | 2026-12-17 | Distinguish games with matching executable names, bound saved playtime and test serialization. |
 | 0.10.0 | 2026-12-17 | Add M5 preview packaging and per-user install and rollback scripts. |
+| 0.10.1 | 2026-12-17 | Add WinUI navigation and shutdown smoke test. All five Rust Release tests passed. |
