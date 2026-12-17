@@ -35,6 +35,7 @@ public sealed partial class MainWindow : Window
         pages["Settings"] = new SettingsView(preferences, theme => Root.RequestedTheme = theme, Warn, SetBackground, ExportAsync);
         var overview = new OverviewView(dashboard);
         pages["Overview"] = overview;
+        pages["Storage"] = new StorageView(dashboard, WinRT.Interop.WindowNative.GetWindowHandle(this));
         pages["Performance"] = new PerformanceView(dashboard);
         pages["Power"] = new PowerView();
         pages["Display"] = new DisplayView();

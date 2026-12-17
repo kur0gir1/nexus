@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.7.0 |
+| Specification version | 0.7.1 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -445,6 +445,7 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | AUD-002 | Implemented | Local preset editor per endpoint. Definitions do not process audio. |
 | SET-002/003 | Implemented | Tray close and Windows sign-in disabled by default. On opt-in, HKCU Run starts the current executable and the tray reduces sample frequency to 15 seconds. Needs real opt-in test. |
 | SET-004 export | Implemented | User-selected local JSON file, only versions, observation time, error and inventory counts. |
+| STO-001/002 | Implemented | Drive counters plus MSFT_Volume, cancellable read-only folder analysis. Runtime checks pending. |
 
 For a partial milestone, add a per-requirement status row here with ID, status, actual evidence and remaining work; do not duplicate the requirement text.
 
@@ -473,3 +474,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.6.0 | 2026-12-17 | Add PERF-002–004 process search and graphics counters. |
 | 0.6.1 | 2026-12-17 | Add AUD-002 EQ preset definitions. |
 | 0.7.0 | 2026-12-17 | Integrate SET-002–004 opt-ins and local diagnostic export. |
+| 0.7.1 | 2026-12-17 | Integrate STO-001/002 with user-selected folders. |

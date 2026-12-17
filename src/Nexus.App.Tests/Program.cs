@@ -29,3 +29,5 @@ await DeviceChecks.RunAsync();
 Console.WriteLine("PASS Bluetooth state, history and alert policy");
 await ControlChecks.RunAsync();
 Console.WriteLine("PASS hardware controls");
+await StorageChecks.RunAsync();
+Console.WriteLine("PASS storage analysis");
