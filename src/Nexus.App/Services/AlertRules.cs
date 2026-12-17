@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Nexus.App.Models;
 
 namespace Nexus.App.Services;
@@ -34,6 +35,7 @@ public sealed class AlertRules
         _ => "Show alert only"
     };
 
+    [JsonIgnore]
     public Action<RuleAction, ActivityTrigger>? ActionRunner { get; set; }
 
     public static bool Compatible(ActivityTrigger trigger, PowerCondition condition) =>

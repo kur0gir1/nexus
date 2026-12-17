@@ -58,6 +58,8 @@ public static class RuleChecks
         if (sent != 5) throw new Exception("Disabled device rule fired.");
         int ran = 0;
         rules.ActionRunner = (_, _) => ran++;
+        var withRunnerJson = System.Text.Json.JsonSerializer.Serialize(rules);
+        if (string.IsNullOrEmpty(withRunnerJson)) throw new Exception("Rules with ActionRunner failed to serialize.");
         rules.Entries[ActivityTrigger.PluggedIn] = new(true, PowerCondition.Always, RuleAction.PowerHighPerformance);
         rules.Power(false, Alert);
         rules.Power(true, Alert);

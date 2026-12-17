@@ -5,6 +5,7 @@ namespace Nexus.App;
 public sealed partial class MainWindow
 {
     private Services.TrayService? tray;
+    private Services.TaskbarBatteryStrip? taskbarStrip;
     private bool background, exitRequested;
     private bool taskbarBatteries = true;
     private bool launchInBackground = Environment.GetCommandLineArgs().Contains("--background");
@@ -46,6 +47,7 @@ public sealed partial class MainWindow
     private void SetTaskbarBatteries(bool enabled)
     {
         taskbarBatteries = enabled;
+        taskbarStrip?.SetEnabled(enabled);
         if (devices != null)
             UpdateTaskbarStatus(devices.Summary, devices.Rows.Select(r => r.Device).ToArray());
     }
@@ -54,7 +56,8 @@ public sealed partial class MainWindow
     {
         if (closing || tray == null || Environment.GetCommandLineArgs().Contains("--smoke-test")) return;
         if (background && !tray.TryShow(summary)) Restore();
-        tray.UpdateDeviceIcons(taskbarBatteries ? list : []);
+        tray.SetDeviceSummary(list);
+        taskbarStrip?.Update(taskbarBatteries ? list : []);
     }
 
     private void HideToTray()

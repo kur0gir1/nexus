@@ -89,6 +89,8 @@ public sealed partial class MainWindow : Window
         if (!smoke) RestoreWindowBounds();
         AppLog.Current.Write("App", $"Started ({(ElevationService.IsElevated() ? "Administrator" : "Standard user")})");
         tray = new TrayService(this, Restore, () => { Restore(); NavigateTo("Devices"); }, () => { exitRequested = true; Close(); });
+        if (!smoke)
+            taskbarStrip = new TaskbarBatteryStrip(DispatcherQueue, () => { Restore(); NavigateTo("Devices"); }, Restore);
         pages["Settings"] = new SettingsView(preferences, ApplyTheme, Warn,
             SetBackground, SetStartMinimized, SetTaskbarBatteries, RequestExitForElevation, ExportAsync, ExportLogAsync);
         var overview = new OverviewView(dashboard);
@@ -201,6 +203,7 @@ public sealed partial class MainWindow : Window
         }
         restoreCts.Cancel();
         restoreSignal?.Dispose();
+        taskbarStrip?.Dispose();
         tray?.Dispose();
         Nav.IsEnabled = false;
         await Task.Yield();

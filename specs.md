@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.12.1 |
+| Specification version | 0.12.2 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -492,3 +492,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.11.1 | 2026-12-17 | Add GitHub Actions workflows for Windows x64 CI (`ci.yml`), CodeQL/NuGet/Cargo security auditing (`security.yml`), Dependabot (`dependabot.yml`), and automated tag/manual releases with build provenance attestations (`release.yml`). Add explicit directory selection in `nexus.iss` and `-OutputDir`/`-PromptOutputDir` in `installer.ps1`, pin assembly version in `Directory.Build.props`, and add opt-in in-app update checking & SHA-256-verified installer download/launch (`UpdateService`) in Settings. |
 | 0.12.0 | 2026-12-17 | Fix system-default theme resolution (`UISettings` live listener) and `Start minimized` startup vanish bug; add single-instance window restore and persistent UI state (`AppState`); separate 2.4 GHz USB/HID and Bluetooth sections in Devices with Charging & Asleep states; add live per-device taskbar battery badges (`TrayService`); add automatic Steam/Epic/Xbox/Riot game discovery (`GameScanner`); add live Windows Audio Enhancement EQ via Equalizer APO (`AudioEnhancementService`) with `.peace` import, FxSound-style profiles, auto-preamp anti-clipping, bypass, and backup/restore. |
 | 0.12.1 | 2026-12-17 | Upgrade in-app updater to stream live download progress in Settings, run Inno Setup silently in place (`/SILENT /CLOSEAPPLICATIONS /DIR=... /update=1`) without wizard prompts, and auto-relaunch NEXUS after updating. |
+| 0.12.2 | 2026-12-17 | Replace overflow-tray numeric boxes with a native transparent Windows 11 taskbar battery strip (`TaskbarBatteryStrip`: Keyboard/Mouse/Headset Fluent icons + `%`, Windows 11 green charging battery+bolt, grayed-out `zZz` asleep state, auto-hide in fullscreen), and fix `AlertRules.ActionRunner` `[JsonIgnore]` so Gaming and Automation save reliably. |

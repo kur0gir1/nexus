@@ -4,13 +4,11 @@ using System.Runtime.InteropServices;
 
 namespace Nexus.App.Services;
 
-/// <summary>Owns notification-area icons (main NEXUS icon plus up to 4 live wireless battery badges).</summary>
+/// <summary>Owns the single NEXUS notification-area icon and its quick menu.</summary>
 public sealed class TrayService : IDisposable
 {
     private const uint Callback = 0x8000 + 0x385;
     private const uint MainId = 0x4E58;
-    private const uint DeviceIdBase = 0x4E60;
-    private const int MaxDeviceIcons = 4;
     private const uint Add = 0, Modify = 1, Delete = 2, SetVersion = 4;
     private const uint Message = 1, Icon = 2, Tip = 4, Info = 16, ShowTip = 128;
     private static readonly uint TaskbarCreated = RegisterWindowMessageW("TaskbarCreated");
@@ -26,8 +24,6 @@ public sealed class TrayService : IDisposable
     private bool disposed;
     private string tooltip = "NEXUS";
     private Peripheral[] lastDevices = [];
-    private readonly (uint Id, nint IconHandle, string Tip)[] deviceSlots = new (uint, nint, string)[MaxDeviceIcons];
-    private int activeDeviceCount;
 
     public TrayService(Window window, Action show, Action showDevices, Action exit)
     {
@@ -55,7 +51,7 @@ public sealed class TrayService : IDisposable
     {
         if (!EnsureHook()) return false;
         tooltip = Clip(summary, 127);
-        var data = Data(MainId, Tip | ShowTip);
+        var data = Data(Tip | ShowTip);
         data.Tip = tooltip;
         if (visible && Shell_NotifyIconW(Modify, ref data)) return true;
         visible = false;
@@ -73,73 +69,10 @@ public sealed class TrayService : IDisposable
         return visible = true;
     }
 
-    public void UpdateDeviceIcons(Peripheral[] devices)
+    public void SetDeviceSummary(Peripheral[] devices)
     {
-        if (disposed || hwnd == 0) return;
+        if (disposed) return;
         lastDevices = devices;
-        var candidates = devices
-            .Where(d => d.State == BatteryState.Asleep || (d.State == BatteryState.Available && d.Levels.Length > 0))
-            .OrderByDescending(d => d.IsHid)
-            .ThenByDescending(d => d.State == BatteryState.Available)
-            .ThenBy(d => d.Name)
-            .Take(MaxDeviceIcons)
-            .ToArray();
-
-        if (candidates.Length > 0 && !EnsureHook()) return;
-
-        for (int i = 0; i < MaxDeviceIcons; i++)
-        {
-            uint id = DeviceIdBase + (uint)i;
-            if (i < candidates.Length)
-            {
-                var dev = candidates[i];
-                bool asleep = dev.State == BatteryState.Asleep;
-                int? pct = asleep ? null : dev.Levels.Min(l => l.Percent);
-                bool charging = !asleep && dev.Levels.Any(l => l.Charging);
-                string tip = Clip(FormatDeviceTip(dev), 127);
-                nint newIcon = CreateBatteryBadgeIcon(pct, charging, asleep);
-                if (newIcon == 0) continue;
-
-                var prev = deviceSlots[i];
-                var data = Data(id, Message | Icon | Tip | ShowTip);
-                data.Callback = Callback;
-                data.Icon = newIcon;
-                data.Tip = tip;
-
-                bool existed = i < activeDeviceCount && prev.IconHandle != 0;
-                bool ok = existed ? Shell_NotifyIconW(Modify, ref data) : AddIcon(ref data);
-                if (!ok && existed) ok = AddIcon(ref data);
-                if (ok)
-                {
-                    if (prev.IconHandle != 0) DestroyIcon(prev.IconHandle);
-                    deviceSlots[i] = (id, newIcon, tip);
-                }
-                else
-                {
-                    DestroyIcon(newIcon);
-                }
-            }
-            else if (deviceSlots[i].IconHandle != 0)
-            {
-                var del = Data(id, 0);
-                Shell_NotifyIconW(Delete, ref del);
-                DestroyIcon(deviceSlots[i].IconHandle);
-                deviceSlots[i] = default;
-            }
-        }
-        activeDeviceCount = candidates.Length;
-    }
-
-    private static bool AddIcon(ref NotifyData data)
-    {
-        if (!Shell_NotifyIconW(Add, ref data)) return false;
-        data.Version = 4;
-        if (!Shell_NotifyIconW(SetVersion, ref data))
-        {
-            Shell_NotifyIconW(Delete, ref data);
-            return false;
-        }
-        return true;
     }
 
     public static string FormatDeviceTip(Peripheral device)
@@ -153,7 +86,7 @@ public sealed class TrayService : IDisposable
     public bool TryNotify(string title, string message)
     {
         if (!visible || disposed) return false;
-        var data = Data(MainId, Info);
+        var data = Data(Info);
         data.Title = Clip(title, 63);
         data.Info = Clip(message, 255);
         data.InfoFlags = 0x81;
@@ -164,23 +97,11 @@ public sealed class TrayService : IDisposable
     {
         if (!visible) return;
         visible = false;
-        var data = Data(MainId, 0);
+        var data = Data(0);
         Shell_NotifyIconW(Delete, ref data);
     }
 
-    public void Hide()
-    {
-        HideMain();
-        for (int i = 0; i < MaxDeviceIcons; i++)
-        {
-            if (deviceSlots[i].IconHandle == 0) continue;
-            var del = Data(DeviceIdBase + (uint)i, 0);
-            Shell_NotifyIconW(Delete, ref del);
-            DestroyIcon(deviceSlots[i].IconHandle);
-            deviceSlots[i] = default;
-        }
-        activeDeviceCount = 0;
-    }
+    public void Hide() => HideMain();
 
     public void Dispose()
     {
@@ -192,11 +113,11 @@ public sealed class TrayService : IDisposable
     private static string Clip(string text, int length) =>
         text.Length <= length ? text : text[..(char.IsHighSurrogate(text[length - 1]) ? length - 1 : length)];
 
-    private NotifyData Data(uint id, uint flags) => new()
+    private NotifyData Data(uint flags) => new()
     {
         Size = (uint)Marshal.SizeOf<NotifyData>(),
         Hwnd = hwnd,
-        Id = id,
+        Id = MainId,
         Flags = flags,
         Tip = "",
         Info = "",
@@ -209,41 +130,27 @@ public sealed class TrayService : IDisposable
         {
             var tray = (TrayService)GCHandle.FromIntPtr((nint)reference).Target!;
             if (message == 0x0082) tray.Dispose();
-            else if (!tray.disposed)
+            else if (!tray.disposed && tray.visible)
             {
                 if (message == TaskbarCreated && TaskbarCreated != 0)
                 {
-                    if (tray.visible)
-                    {
-                        tray.visible = false;
-                        if (!tray.TryShow(tray.tooltip)) tray.dispatcher.TryEnqueue(() => tray.show());
-                    }
-                    if (tray.lastDevices.Length > 0)
-                    {
-                        tray.activeDeviceCount = 0;
-                        tray.UpdateDeviceIcons(tray.lastDevices);
-                    }
+                    tray.visible = false;
+                    if (!tray.TryShow(tray.tooltip)) tray.dispatcher.TryEnqueue(() => tray.show());
                 }
-                if (message == Callback)
+                if (message == Callback && (((uint)lParam >> 16) == MainId))
                 {
-                    uint iconId = (uint)lParam >> 16;
-                    bool isMain = iconId == MainId;
-                    bool isDevice = iconId >= DeviceIdBase && iconId < DeviceIdBase + MaxDeviceIcons;
-                    if (isMain || isDevice)
+                    switch ((uint)lParam & 0xffff)
                     {
-                        switch ((uint)lParam & 0xffff)
-                        {
-                            case 0x0400:
-                            case 0x0401:
-                            case 0x0405:
-                                tray.dispatcher.TryEnqueue(() => { if (isDevice) tray.showDevices(); else tray.show(); });
-                                break;
-                            case 0x007B:
-                                tray.Menu(unchecked((short)wParam), unchecked((short)(wParam >> 16)));
-                                break;
-                        }
-                        return 0;
+                        case 0x0400:
+                        case 0x0401:
+                        case 0x0405:
+                            tray.dispatcher.TryEnqueue(() => tray.show());
+                            break;
+                        case 0x007B:
+                            tray.Menu(unchecked((short)wParam), unchecked((short)(wParam >> 16)));
+                            break;
                     }
+                    return 0;
                 }
             }
         }
@@ -272,81 +179,6 @@ public sealed class TrayService : IDisposable
         finally { DestroyMenu(menu); }
     }
 
-    // Crisp 16x16 32-bit BGRA badge icon: numeric % (0-99/FF), green bar for Charging, "ZZ" for Asleep.
-    private static nint CreateBatteryBadgeIcon(int? percent, bool charging, bool asleep)
-    {
-        const int Size = 16;
-        uint bg = asleep ? 0xFF3E4451u
-            : charging ? 0xFF15803Du
-            : percent is <= 20 ? 0xFFC81E1Eu
-            : percent is <= 50 ? 0xFFB45309u
-            : 0xFF1F2937u;
-        uint border = charging ? 0xFF4ADE80u : asleep ? 0xFF9CA3AFu : 0xFFE5E7EBu;
-        uint fg = 0xFFFFFFFFu;
-
-        var pixels = new uint[Size * Size];
-        for (int y = 0; y < Size; y++)
-            for (int x = 0; x < Size; x++)
-            {
-                bool corner = (x == 0 || x == Size - 1) && (y == 0 || y == Size - 1);
-                if (corner) { pixels[y * Size + x] = 0; continue; }
-                bool edge = x == 0 || x == Size - 1 || y == 0 || y == Size - 1;
-                pixels[y * Size + x] = edge ? border : bg;
-            }
-
-        if (charging)
-        {
-            for (int x = 2; x < Size - 2; x++) pixels[(Size - 3) * Size + x] = 0xFF86EFACu;
-        }
-
-        string text = asleep ? "ZZ" : percent >= 100 ? "FL" : $"{Math.Clamp(percent ?? 0, 0, 99):00}";
-        DrawGlyph(pixels, Size, text[0], 3, 4, fg);
-        DrawGlyph(pixels, Size, text[1], 9, 4, fg);
-
-        var bmi = new BitmapInfoHeader { Size = Marshal.SizeOf<BitmapInfoHeader>(), Width = Size, Height = -Size, Planes = 1, BitCount = 32 };
-        nint colorBmp = CreateDIBSection(0, ref bmi, 0, out nint bits, 0, 0);
-        if (colorBmp == 0 || bits == 0) return 0;
-        nint maskBmp = CreateBitmap(Size, Size, 1, 1, null);
-        if (maskBmp == 0) { DeleteObject(colorBmp); return 0; }
-        try
-        {
-            Marshal.Copy(MemoryMarshal.Cast<uint, int>(pixels).ToArray(), 0, bits, pixels.Length);
-            var info = new IconInfo { IsIcon = true, ColorBitmap = colorBmp, MaskBitmap = maskBmp };
-            return CreateIconIndirect(ref info);
-        }
-        finally
-        {
-            DeleteObject(colorBmp);
-            DeleteObject(maskBmp);
-        }
-    }
-
-    // Compact 4x7 pixel glyphs for crisp 16x16 tray readability.
-    private static void DrawGlyph(uint[] pixels, int stride, char ch, int ox, int oy, uint color)
-    {
-        byte[] rows = ch switch
-        {
-            '0' => [0b0110, 0b1001, 0b1001, 0b1001, 0b1001, 0b1001, 0b0110],
-            '1' => [0b0010, 0b0110, 0b0010, 0b0010, 0b0010, 0b0010, 0b0111],
-            '2' => [0b0110, 0b1001, 0b0001, 0b0010, 0b0100, 0b1000, 0b1111],
-            '3' => [0b1110, 0b0001, 0b0001, 0b0110, 0b0001, 0b0001, 0b1110],
-            '4' => [0b1001, 0b1001, 0b1001, 0b1111, 0b0001, 0b0001, 0b0001],
-            '5' => [0b1111, 0b1000, 0b1110, 0b0001, 0b0001, 0b1001, 0b0110],
-            '6' => [0b0110, 0b1000, 0b1110, 0b1001, 0b1001, 0b1001, 0b0110],
-            '7' => [0b1111, 0b0001, 0b0010, 0b0010, 0b0100, 0b0100, 0b0100],
-            '8' => [0b0110, 0b1001, 0b1001, 0b0110, 0b1001, 0b1001, 0b0110],
-            '9' => [0b0110, 0b1001, 0b1001, 0b0111, 0b0001, 0b0001, 0b0110],
-            'Z' => [0b1111, 0b0001, 0b0010, 0b0100, 0b1000, 0b1000, 0b1111],
-            'F' => [0b1111, 0b1000, 0b1000, 0b1110, 0b1000, 0b1000, 0b1000],
-            'L' => [0b1000, 0b1000, 0b1000, 0b1000, 0b1000, 0b1000, 0b1111],
-            _ => [0, 0, 0, 0, 0, 0, 0]
-        };
-        for (int r = 0; r < rows.Length; r++)
-            for (int c = 0; c < 4; c++)
-                if ((rows[r] & (1 << (3 - c))) != 0)
-                    pixels[(oy + r) * stride + (ox + c)] = color;
-    }
-
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct NotifyData
     {
@@ -364,22 +196,6 @@ public sealed class TrayService : IDisposable
         public nint BalloonIcon;
     }
 
-    [StructLayout(LayoutKind.Sequential)]
-    private struct BitmapInfoHeader
-    {
-        public int Size, Width, Height;
-        public short Planes, BitCount;
-        public int Compression, SizeImage, XPels, YPels, ClrUsed, ClrImportant;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct IconInfo
-    {
-        public bool IsIcon;
-        public int XHotspot, YHotspot;
-        public nint MaskBitmap, ColorBitmap;
-    }
-
     private delegate nint SubclassProc(nint window, uint message, nuint w, nint l, nuint id, nuint data);
 
     [DllImport("comctl32.dll")] private static extern bool SetWindowSubclass(nint window, SubclassProc hook, nuint id, nuint data);
@@ -390,11 +206,6 @@ public sealed class TrayService : IDisposable
     [DllImport("user32.dll")] private static extern nint SendMessageW(nint window, uint message, nuint w, nint l);
     [DllImport("user32.dll")] private static extern bool PostMessageW(nint window, uint message, nuint w, nint l);
     [DllImport("user32.dll")] private static extern nint LoadIconW(nint instance, nint name);
-    [DllImport("user32.dll")] private static extern nint CreateIconIndirect(ref IconInfo info);
-    [DllImport("user32.dll")] private static extern bool DestroyIcon(nint icon);
-    [DllImport("gdi32.dll")] private static extern nint CreateDIBSection(nint hdc, ref BitmapInfoHeader bmi, uint usage, out nint bits, nint section, uint offset);
-    [DllImport("gdi32.dll")] private static extern nint CreateBitmap(int w, int h, uint planes, uint bpp, byte[]? bits);
-    [DllImport("gdi32.dll")] private static extern bool DeleteObject(nint obj);
     [DllImport("user32.dll")] private static extern nint CreatePopupMenu();
     [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)] private static extern bool AppendMenuW(nint menu, uint flags, nuint id, string label);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(nint window);

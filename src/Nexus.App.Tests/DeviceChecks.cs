@@ -71,6 +71,9 @@ public static class DeviceChecks
         var chargingDev = new Peripheral("hid-2", "Akko KB", "Keyboard", "2.4 GHz USB", true, BatteryState.Available,
             [new("Battery", 81, now, "2.4 GHz HID", Charging: true)]);
         Check(TrayService.FormatDeviceTip(chargingDev).Contains("81% · Charging"), "Charging taskbar tooltip");
+        var ordered = TaskbarBatteryStrip.SelectDisplayDevices([asleepDev, chargingDev]);
+        Check(ordered.Length == 2 && ordered[0].Kind == "Keyboard" && ordered[1].Kind == "Mouse", "Keyboard before Mouse on taskbar strip");
+        Check(TaskbarBatteryStrip.GlyphForKind("Keyboard") == "\uE765" && TaskbarBatteryStrip.GlyphForKind("Mouse") == "\uE962", "Fluent icons for Keyboard and Mouse");
 
         var ycOnline = new byte[64];
         ycOnline[0] = 0x04; ycOnline[3] = 0x1A; ycOnline[4] = 0x06; ycOnline[8] = 0x51; ycOnline[9] = 0x00;
