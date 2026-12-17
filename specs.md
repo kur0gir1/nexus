@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.9.1 |
+| Specification version | 0.10.0 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -431,7 +431,7 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | M2 | In progress | Integrating independent providers. |
 | M3 | Planned | Vendor capability-dependent. |
 | M4 | In progress | Session tracking and local alert rules. No audio processing or automatic changes to system profiles. |
-| M5 | Planned | Packaging decision pending. |
+| M5 | In progress | Unsigned per-user ZIP, PowerShell 7.2+, framework-dependent .NET 10. See docs/distribution.md. Lifecycle tests pending. |
 | ARCH-001 | Implemented | ABI v1, managed wrapper, lifecycle tests and caller-owned UTF-8 buffer. Cargo check with tests compiled. Runtime checks pending integration. |
 | SET-001 | Implemented | Theme, refresh rate and SQLite v1. Release build passed. Runtime and restart checks pending. |
 | PERF-001, OVR-001/003 | Implemented | GetSystemTimes deltas, GlobalMemoryStatusEx and GetTickCount64. Shared samples with local time and gaps. Release build passed, comparison pending. |
@@ -481,3 +481,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.8.0 | 2026-12-17 | Connect NET-001 and add explicit NET-002 diagnostics. Suppress tray for UI smoke runs. |
 | 0.9.0 | 2026-12-17 | Add game session tracking and opt-in local notifications. |
 | 0.9.1 | 2026-12-17 | Distinguish games with matching executable names, bound saved playtime and test serialization. |
+| 0.10.0 | 2026-12-17 | Add M5 preview packaging and per-user install and rollback scripts. |
