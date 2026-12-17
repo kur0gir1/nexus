@@ -1,0 +1,44 @@
+<UserControl x:Class="Nexus.App.Views.StorageView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:Nexus.App.ViewModels">
+    <ScrollViewer>
+        <StackPanel Padding="0,0,12,24" Spacing="12">
+            <StackPanel Spacing="4">
+                <TextBlock Text="Drives" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                <TextBlock Text="{x:Bind Model.DriveStatus, Mode=OneWay}" TextWrapping="Wrap"/>
+                <TextBlock Text="{x:Bind Model.HealthStatus, Mode=OneWay}" TextWrapping="Wrap"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            </StackPanel>
+            <ItemsControl ItemsSource="{x:Bind Model.Volumes, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:VolumeRow">
+                        <Border Style="{StaticResource Surface}" Margin="0,0,0,8">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <ProgressBar Value="{x:Bind Used}" Visibility="{x:Bind HasCapacity}"
+                                             AutomationProperties.Name="Space used in percent"/>
+                                <TextBlock Text="{x:Bind Capacity}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{x:Bind Health}" TextWrapping="Wrap"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Style="{StaticResource Surface}">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Folder analysis" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                    <TextBlock Text="{x:Bind Model.FolderStatus, Mode=OneWay}" TextWrapping="Wrap"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="Choose" Click="ChooseFolder" Content="Choose folder" Style="{ThemeResource AccentButtonStyle}"/>
+                        <Button x:Name="Cancel" Click="CancelAnalysis" Content="Cancel" IsEnabled="False"/>
+                    </StackPanel>
+                    <TextBlock Text="NEXUS counts file sizes without opening file contents. It skips reparse points and inaccessible subfolders. Results stay in memory."
+                               TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <TextBlock Text="{x:Bind Model.LargestFiles, Mode=OneWay}" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
