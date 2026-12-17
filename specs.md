@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.2.4 |
+| Specification version | 0.3.0 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Scaffold — implementation not yet verified |
@@ -435,6 +435,7 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | NET-001/002, PWR-001, STO-001 | In progress | Read-only providers for connection status, addresses when available, counter rates, battery, AC and volume capacity. Health and diagnostics require separate providers. Cargo check with tests compiled. Runtime checks pending integration. |
 | PERF-004 | Implemented | Read-only process names, PIDs and available CPU and memory for up to 4096 entries ordered by memory. Cargo check with tests compiled. Runtime checks pending integration. |
 | PERF-002, OVR-004 | In progress | DXGI inventory and adapter-wide PDH dedicated and shared usage, busiest engine load on physical node 0. Temperature unavailable. Clippy passed. Cargo check with tests compiled. Runtime checks pending integration. |
+| GAME-001/003 | In progress | Opt-in game monitoring uses up to 32 executable names and local full-path hashes in activity.v1. Read-only process identity checks count consecutive running observations with a 35-second gap limit. No frame provider or profile changes. Managed sources compiled against current main dependencies. Runtime checks pending integration. |
 
 For a partial milestone, add a per-requirement status row here with ID, status, actual evidence and remaining work; do not duplicate the requirement text.
 
@@ -459,3 +460,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.2.2 | 2026-12-17 | NET-001/002, PWR-001, STO-001 — Read-only providers for connection status, addresses when available, counter rates, battery, AC and volume capacity. Health and diagnostics require separate providers. |
 | 0.2.3 | 2026-12-17 | PERF-004 — Read-only process names, PIDs and available CPU and memory for up to 4096 entries ordered by memory. |
 | 0.2.4 | 2026-12-17 | PERF-002, OVR-004 — DXGI inventory and adapter-wide PDH dedicated and shared usage, busiest engine load on physical node 0. Temperature unavailable. Clippy passed. |
+| 0.3.0 | 2026-12-17 | GAME-001/003 — Opt-in game monitoring uses up to 32 executable names and local full-path hashes in activity.v1. Read-only process identity checks count consecutive running observations with a 35-second gap limit. No frame provider or profile changes. |
