@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.5.0 |
+| Specification version | 0.6.0 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -89,6 +89,8 @@ These decisions establish the baseline. Exact Windows App SDK, .NET and Rust ver
 **ADR-010 (SET-001, DEV-001–004).** Keep WinRT device access and per-user SQLite persistence in C# services. This avoids crossing the ABI for permission UI and settings. Keep one database owner and use Rust for machine telemetry. Use separate branches after the dependency commit, integrate the foundation first, then run the full suite after integration as requested by the owner.
 
 **ADR-011.** Keep interactive display, power and audio providers in managed background tasks so COM, WinRT and confirmation handling stay together. Only the Rust engine samples global monitoring data.
+
+**ADR-012 (PERF-002).** DXGI and PDH join adapter counters by LUID. Use the busiest engine on physical node 0 and adapter-wide memory because sysinfo reports dedicated memory for the current process only. Vendor temperatures remain unsupported.
 
 ### 3.1 Logical architecture
 
@@ -439,6 +441,7 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | DSP-001 | Implemented | Active display paths and driver modes via user32, integer Hz. Multi-display checks pending. |
 | DSP-002 | Deferred | No reliable timed rollback test on target displays. |
 | PWR-001/002, AUD-001 | Implemented | Battery capacity, Windows plans, Core Audio endpoints, multimedia defaults and confirmed volume/mute changes. Controls need live validation. |
+| PERF-002–004 | Implemented | Adapter-wide memory, load, 60 samples and process search by PID or name. Temperature unavailable. Release compile passed, live values pending. |
 
 For a partial milestone, add a per-requirement status row here with ID, status, actual evidence and remaining work; do not duplicate the requirement text.
 
@@ -464,3 +467,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.3.1 | 2026-12-17 | Integrate background inventories and overview summaries. |
 | 0.4.0 | 2026-12-17 | Integrate DEV-001–007, OVR-002 and history controls for SET-004. |
 | 0.5.0 | 2026-12-17 | Integrate power, audio and display pages with ADR-011. |
+| 0.6.0 | 2026-12-17 | Add PERF-002–004 process search and graphics counters. |

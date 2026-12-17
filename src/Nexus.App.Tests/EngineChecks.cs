@@ -20,6 +20,12 @@ public static class EngineChecks
             next.Drives.Any(d => d.FreeBytes > d.TotalBytes) ||
             next.Networks.Any(n => n.SendBytesPerSecond < 0 || n.ReceiveBytesPerSecond < 0))
             throw new Exception("Process, drive or network invariant failed.");
+        foreach (var gpu in next.Gpus)
+        {
+            if (gpu.UsagePercent is < 0 or > 100)
+                throw new Exception("Invalid GPU usage.");
+            Console.WriteLine($"{gpu.Provider}: {gpu.Name}, usage {gpu.UsagePercent:F1}%, dedicated {gpu.UsedBytes}/{gpu.TotalBytes}, shared {gpu.SharedBytes} bytes.");
+        }
         Console.WriteLine($"Native inventory: {next.Processes.Length} processes, {next.Networks.Length} adapters, {next.Drives.Length} drives, {next.Gpus.Length} GPUs, battery {next.Power?.BatteryPercent}.");
         Console.WriteLine($"Engine sample: CPU {next.CpuPercent:F1}%, RAM {next.UsedBytes}/{next.TotalBytes} bytes, uptime {next.UptimeSeconds}s.");
         if (first.ObservedAt.Offset != TimeSpan.Zero || first.ObservedAt.Year < 2020)
@@ -36,5 +42,3 @@ public static class EngineChecks
         reopened.Sample();
     }
 }
-
-

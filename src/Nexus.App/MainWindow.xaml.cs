@@ -34,6 +34,7 @@ public sealed partial class MainWindow : Window
         pages["Settings"] = new SettingsView(preferences, theme => Root.RequestedTheme = theme, Warn);
         var overview = new OverviewView(dashboard);
         pages["Overview"] = overview;
+        pages["Performance"] = new PerformanceView(dashboard);
         pages["Power"] = new PowerView();
         pages["Display"] = new DisplayView();
         pages["Audio"] = new AudioView();

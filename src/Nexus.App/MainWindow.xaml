@@ -11,6 +11,7 @@
      ExpandedModeThresholdWidth="930" CompactModeThresholdWidth="610" SelectionChanged="Navigate">
    <NavigationView.MenuItems>
     <NavigationViewItem x:Name="Home" Content="Overview" Tag="Overview" Icon="Home"/>
+    <NavigationViewItem Content="Performance" Tag="Performance"><NavigationViewItem.Icon><FontIcon Glyph="&#xE9D9;"/></NavigationViewItem.Icon></NavigationViewItem>
     <NavigationViewItem Content="Power" Tag="Power"><NavigationViewItem.Icon><FontIcon Glyph="&#xE83F;"/></NavigationViewItem.Icon></NavigationViewItem>
     <NavigationViewItem x:Name="DevicesItem" Content="Devices" Tag="Devices"><NavigationViewItem.Icon><FontIcon Glyph="&#xE702;"/></NavigationViewItem.Icon></NavigationViewItem>
     <NavigationViewItem Content="Audio" Tag="Audio"><NavigationViewItem.Icon><FontIcon Glyph="&#xE767;"/></NavigationViewItem.Icon></NavigationViewItem>
