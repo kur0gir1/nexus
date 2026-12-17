@@ -1,3 +1,4 @@
+mod machine;
 use serde::Serialize;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -20,17 +21,19 @@ struct Snapshot {
 #[derive(Default)]
 pub struct Engine {
     output: Vec<u8>,
+    previous: Option<machine::Times>,
 }
 
 impl Engine {
     pub fn sample(&mut self) -> Option<&[u8]> {
-        let data = Snapshot {
+        let mut data = Snapshot {
             observed_at: SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .ok()?
                 .as_millis() as u64,
             ..Snapshot::default()
         };
+        machine::collect(&mut data, &mut self.previous);
         self.output.clear();
         serde_json::to_writer(&mut self.output, &data).ok()?;
         Some(&self.output)
