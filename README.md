@@ -23,7 +23,7 @@ NEXUS is a lightweight, local-first, native Windows 11 control center built with
 | **Storage** | Drive capacity, volume health, cancellable read-only folder size analysis, and confirmed reversible temp-file cleanup (Recycle Bin). |
 | **Gaming** | Opt-in playtime tracking for registered `.exe` files with optional per-game power/brightness profile apply & exit restore. |
 | **Automation** | Opt-in declarative rules triggered by power source, device connection/low battery, or game sessions—supporting local alerts and verified safe actions with loop/conflict guards. |
-| **Settings** | System/Light/Dark theme, sampling rate, tray background mode, launch at Windows sign-in, start minimized, optional UAC elevation (`Restart as administrator`), persistent activity logs (view/export/clear), and privacy-safe diagnostic export. |
+| **Settings** | System/Light/Dark theme, sampling rate, tray background mode, launch at Windows sign-in, start minimized, optional UAC elevation (`Restart as administrator`), opt-in GitHub Releases update check & SHA-256-verified installer download, persistent activity logs (view/export/clear), and privacy-safe diagnostic export. |
 
 ## Install and Run
 

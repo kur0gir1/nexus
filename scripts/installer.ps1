@@ -1,7 +1,9 @@
 #requires -Version 7.2
 [CmdletBinding()]
 param(
-    [string]$Version = '0.11.0'
+    [string]$Version = '0.11.1',
+    [string]$OutputDir = '',
+    [switch]$PromptOutputDir
 )
 
 Set-StrictMode -Version Latest
@@ -22,6 +24,17 @@ if (!$iscc) {
     throw 'Inno Setup 6 (ISCC.exe) not found. Install it with: winget install --id JRSoftware.InnoSetup --exact'
 }
 
+if ([string]::IsNullOrWhiteSpace($OutputDir)) {
+    $defaultOut = Join-Path $repo 'artifacts\installer'
+    if ($PromptOutputDir) {
+        $chosen = Read-Host "Installer output directory [$defaultOut]"
+        $OutputDir = if ([string]::IsNullOrWhiteSpace($chosen)) { $defaultOut } else { $chosen.Trim() }
+    } else {
+        $OutputDir = $defaultOut
+    }
+}
+$outDir = [IO.Path]::GetFullPath($OutputDir)
+
 Push-Location -LiteralPath $repo
 try {
     $pkg = & ./scripts/package.ps1 | Select-Object -Last 1
@@ -29,7 +42,6 @@ try {
     if (!(Test-Path -LiteralPath (Join-Path $payload 'Views\Trend.xbf'))) {
         throw 'Publish omitted Views\Trend.xbf.'
     }
-    $outDir = Join-Path $repo 'artifacts\installer'
     $null = New-Item -ItemType Directory -Path $outDir -Force
     & $iscc "/DPayloadDir=$payload" "/DOutputDir=$outDir" "/DAppVersion=$Version" (Join-Path $PSScriptRoot 'nexus.iss')
     if ($LASTEXITCODE) { throw 'Inno Setup compilation failed.' }

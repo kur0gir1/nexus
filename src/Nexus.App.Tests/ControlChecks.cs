@@ -52,6 +52,28 @@ public static class ControlChecks
 
         Check(Diagnostics.IsPrivateIpv4(System.Net.IPAddress.Parse("192.168.1.5")) && !Diagnostics.IsPrivateIpv4(System.Net.IPAddress.Parse("8.8.8.8")), "Private IPv4 check");
 
+        Check(UpdateService.CurrentVersion() >= new Version(0, 11, 1), "Current assembly version");
+        Check(UpdateService.TryParseTagVersion("v0.12.0-rc1", out var parsedVer) && parsedVer == new Version(0, 12, 0), "Semver tag parsing");
+        Check(!UpdateService.TryParseTagVersion("not-a-version", out _), "Reject invalid tag");
+        Check(UpdateService.IsAllowedDownloadUrl("https://github.com/kur0gir1/nexus/releases/download/v0.11.1/NEXUS-Setup-win-x64.exe"), "Allow GitHub HTTPS");
+        Check(!UpdateService.IsAllowedDownloadUrl("http://github.com/file.exe") && !UpdateService.IsAllowedDownloadUrl("https://evil.example/file.exe"), "Reject untrusted URLs");
+        string shaSample = "195E0943010979A9DFA0F41DF1C4D4E18DFECD50F2A24B79F598C3067F350075  NEXUS-Setup-win-x64.exe\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA  NEXUS-win-x64.zip";
+        Check(UpdateService.ParseExpectedSha256(shaSample, "NEXUS-Setup-win-x64.exe") == "195E0943010979A9DFA0F41DF1C4D4E18DFECD50F2A24B79F598C3067F350075", "Parse SHA256SUMS");
+        string relJson = """
+            [
+              {"tag_name":"v0.11.0","draft":false,"html_url":"https://github.com/kur0gir1/nexus/releases/tag/v0.11.0","assets":[
+                {"name":"NEXUS-Setup-win-x64.exe","size":100,"browser_download_url":"https://github.com/kur0gir1/nexus/releases/download/v0.11.0/NEXUS-Setup-win-x64.exe"},
+                {"name":"SHA256SUMS.txt","size":64,"browser_download_url":"https://github.com/kur0gir1/nexus/releases/download/v0.11.0/SHA256SUMS.txt"}
+              ]},
+              {"tag_name":"v0.12.0","draft":false,"html_url":"https://github.com/kur0gir1/nexus/releases/tag/v0.12.0","assets":[
+                {"name":"NEXUS-Setup-win-x64.exe","size":200,"browser_download_url":"https://github.com/kur0gir1/nexus/releases/download/v0.12.0/NEXUS-Setup-win-x64.exe"},
+                {"name":"NEXUS-Setup-win-x64.exe.sha256","size":64,"browser_download_url":"https://github.com/kur0gir1/nexus/releases/download/v0.12.0/NEXUS-Setup-win-x64.exe.sha256"}
+              ]}
+            ]
+            """;
+        var best = UpdateService.ParseLatestRelease(relJson);
+        Check(best is { Tag: "v0.12.0", InstallerBytes: 200 }, "Select newest release with verified assets");
+
         var logDir = Directory.CreateTempSubdirectory("nexus-log-");
         try
         {

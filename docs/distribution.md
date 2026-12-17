@@ -9,9 +9,13 @@ To build a clickable per-user Windows installer (`NEXUS-Setup-win-x64.exe`) with
 ```powershell
 $setup = ./scripts/installer.ps1 | Select-Object -Last 1
 $setup | Format-List
+
+# Optional: choose where the built .exe installer is written (or prompt interactively)
+./scripts/installer.ps1 -OutputDir "C:\Path\To\Output"
+./scripts/installer.ps1 -PromptOutputDir
 ```
 
-This publishes the Release payload through `scripts/package.ps1`, verifies compiled WinUI `.xbf` views and the Rust DLL hash, and writes `artifacts\installer\NEXUS-Setup-win-x64.exe` plus its `.sha256` file. The installer runs per-user (`%LOCALAPPDATA%\Programs\NEXUS`) without administrator rights, checks for the .NET 10 x64 runtime, leaves launch-at-login disabled by default, removes a matching `HKCU\...\Run\Nexus.App` entry on uninstall, and keeps `%LOCALAPPDATA%\Nexus` database files intact.
+This publishes the Release payload through `scripts/package.ps1`, verifies compiled WinUI `.xbf` views and the Rust DLL hash, and writes `NEXUS-Setup-win-x64.exe` plus its `.sha256` file. The installer wizard lets you choose the installation directory (default `%LOCALAPPDATA%\Programs\NEXUS`, remembered on upgrades) without administrator rights, checks for the .NET 10 x64 runtime, leaves launch-at-login disabled by default, removes a matching `HKCU\...\Run\Nexus.App` entry on uninstall, and keeps `%LOCALAPPDATA%\Nexus` database files intact. You can also check for new GitHub Releases and launch the SHA-256-verified installer directly from **Settings → Updates**.
 
 ### Automated GitHub Releases
 

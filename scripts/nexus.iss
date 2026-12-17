@@ -8,7 +8,7 @@
   #define OutputDir "..\artifacts\installer"
 #endif
 #ifndef AppVersion
-  #define AppVersion "0.11.0"
+  #define AppVersion "0.11.1"
 #endif
 
 [Setup]
@@ -18,6 +18,10 @@ AppVersion={#AppVersion}
 AppPublisher=Gilbert S. Lerion
 DefaultDirName={localappdata}\Programs\NEXUS
 DefaultGroupName=NEXUS
+DisableDirPage=no
+AlwaysShowDirOnReadyPage=yes
+UsePreviousAppDir=yes
+DirExistsWarning=no
 DisableProgramGroupPage=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible

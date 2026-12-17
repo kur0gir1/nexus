@@ -32,6 +32,53 @@ public sealed partial class SettingsView : UserControl
             catch (Exception ex) { warn(ex.Message); }
         };
 
+        UpdateRelease? availableUpdate = null;
+        UpdateStatus.Text = $"Installed version: v{UpdateService.CurrentVersionString()}";
+        CheckUpdateButton.Click += async (_, _) =>
+        {
+            CheckUpdateButton.IsEnabled = InstallUpdateButton.IsEnabled = false;
+            UpdateStatus.Text = "Checking GitHub Releases…";
+            try
+            {
+                var (_, update, message) = await UpdateService.CheckAsync(CancellationToken.None);
+                availableUpdate = update;
+                UpdateStatus.Text = message;
+                InstallUpdateButton.IsEnabled = update != null;
+            }
+            finally { CheckUpdateButton.IsEnabled = true; }
+        };
+        InstallUpdateButton.Click += async (_, _) =>
+        {
+            if (availableUpdate is not UpdateRelease rel) return;
+            var confirm = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                RequestedTheme = ActualTheme,
+                Title = $"Download and install NEXUS {rel.Tag}?",
+                Content = "NEXUS will download the Windows installer from GitHub Releases, verify its SHA-256 checksum, launch the setup wizard, and close this window so files can update cleanly.",
+                PrimaryButtonText = "Download and install",
+                CloseButtonText = "Cancel",
+                DefaultButton = ContentDialogButton.Close
+            };
+            if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;
+            CheckUpdateButton.IsEnabled = InstallUpdateButton.IsEnabled = false;
+            UpdateStatus.Text = $"Downloading and verifying {rel.Tag}…";
+            try
+            {
+                var (ok, path, message) = await UpdateService.DownloadVerifiedAsync(rel, CancellationToken.None);
+                UpdateStatus.Text = message;
+                if (ok && path != null)
+                {
+                    UpdateService.LaunchInstaller(path);
+                    exitForElevation();
+                    return;
+                }
+            }
+            catch (Exception ex) { UpdateStatus.Text = ex.Message; }
+            CheckUpdateButton.IsEnabled = true;
+            InstallUpdateButton.IsEnabled = availableUpdate != null;
+        };
+
         Loaded += async (_, _) => await LoadLogsAsync();
         _ = LoadSwitchesAsync();
 
