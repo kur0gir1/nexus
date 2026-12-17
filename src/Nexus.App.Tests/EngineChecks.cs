@@ -15,6 +15,12 @@ public static class EngineChecks
         var next = engine.Sample();
         if (next.CpuPercent is not (>= 0 and <= 100) || next.UptimeSeconds < first.UptimeSeconds)
             throw new Exception("Invalid CPU delta or uptime.");
+        if (!next.Processes.Any(p => p.Pid == Environment.ProcessId) ||
+            next.Processes.Any(p => p.CpuPercent is < 0 or > 100) ||
+            next.Drives.Any(d => d.FreeBytes > d.TotalBytes) ||
+            next.Networks.Any(n => n.SendBytesPerSecond < 0 || n.ReceiveBytesPerSecond < 0))
+            throw new Exception("Process, drive or network invariant failed.");
+        Console.WriteLine($"Native inventory: {next.Processes.Length} processes, {next.Networks.Length} adapters, {next.Drives.Length} drives, {next.Gpus.Length} GPUs, battery {next.Power?.BatteryPercent}.");
         Console.WriteLine($"Engine sample: CPU {next.CpuPercent:F1}%, RAM {next.UsedBytes}/{next.TotalBytes} bytes, uptime {next.UptimeSeconds}s.");
         if (first.ObservedAt.Offset != TimeSpan.Zero || first.ObservedAt.Year < 2020)
             throw new Exception("Expected UTC observation time.");
@@ -30,4 +36,5 @@ public static class EngineChecks
         reopened.Sample();
     }
 }
+
 

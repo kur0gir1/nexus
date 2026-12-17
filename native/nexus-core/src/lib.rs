@@ -1,4 +1,6 @@
 mod machine;
+mod processes;
+mod resources;
 use serde::Serialize;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -11,16 +13,18 @@ struct Snapshot {
     used_bytes: Option<u64>,
     uptime_seconds: Option<u64>,
     gpus: Vec<()>,
-    processes: Vec<()>,
-    networks: Vec<()>,
-    drives: Vec<()>,
-    power: Option<()>,
+    processes: Vec<processes::Process>,
+    networks: Vec<resources::Network>,
+    drives: Vec<resources::Drive>,
+    power: Option<resources::Power>,
     errors: Vec<&'static str>,
 }
 
 #[derive(Default)]
 pub struct Engine {
     output: Vec<u8>,
+    system: Option<sysinfo::System>,
+    interfaces: resources::Interfaces,
     previous: Option<machine::Times>,
 }
 
@@ -34,6 +38,11 @@ impl Engine {
             ..Snapshot::default()
         };
         machine::collect(&mut data, &mut self.previous);
+        resources::collect(&mut data, &mut self.interfaces);
+        match processes::collect(&mut self.system) {
+            Some(rows) => data.processes = rows,
+            None => data.errors.push("Process list unavailable"),
+        }
         self.output.clear();
         serde_json::to_writer(&mut self.output, &data).ok()?;
         Some(&self.output)

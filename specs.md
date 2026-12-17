@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.3.0 |
+| Specification version | 0.3.1 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -424,13 +424,14 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 |---|---|---|
 | M0 | Implemented | ARCH-001 scaffold. Windows 11 x64 build 26300, SDK 26100, Visual Studio 18 Community, .NET 10.0.302 and Rust 1.99.1 MSVC. Release solution compiled with the native DLL. Startup tests pending. |
 | M1 | In progress | Hardware capability verification pending. |
-| M2 | Planned | Depends on M0/M1. |
+| M2 | In progress | Integrating independent providers. |
 | M3 | Planned | Vendor capability-dependent. |
 | M4 | Planned | Feasibility and safety review required. |
 | M5 | Planned | Packaging decision pending. |
 | ARCH-001 | Implemented | ABI v1, managed wrapper, lifecycle tests and caller-owned UTF-8 buffer. Cargo check with tests compiled. Runtime checks pending integration. |
 | SET-001 | Implemented | Theme, refresh rate and SQLite v1. Release build passed. Runtime and restart checks pending. |
 | PERF-001, OVR-001/003 | Implemented | GetSystemTimes deltas, GlobalMemoryStatusEx and GetTickCount64. Shared samples with local time and gaps. Release build passed, comparison pending. |
+| OVR-004, NET-001/002, PWR-001, STO-001, PERF-004 | In progress | Rust reports battery, AC, volumes, interface counters, addresses and up to 4096 processes ordered by memory. Overview shows the most active adapter and GPU. Provider checks pending. |
 
 For a partial milestone, add a per-requirement status row here with ID, status, actual evidence and remaining work; do not duplicate the requirement text.
 
@@ -453,3 +454,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.2.0 | 2026-12-17 | ARCH-001 — ABI v1, managed wrapper, lifecycle tests and caller-owned UTF-8 buffer. |
 | 0.2.2 | 2026-12-17 | Integrate ARCH-001, WinUI window lifecycle and SET-001 with bounded delivery and SQLite migration. |
 | 0.3.0 | 2026-12-17 | Connect OVR-001/003 to shared PERF-001 samples. Merge engine change 16d080f. |
+| 0.3.1 | 2026-12-17 | Integrate background inventories and overview summaries. |
