@@ -31,11 +31,12 @@ public sealed partial class MainWindow : Window
         catch (Exception) { Warn("Couldn’t load local settings. Using defaults."); }
         Root.RequestedTheme = preferences.Theme;
         pages["Settings"] = new SettingsView(preferences, theme => Root.RequestedTheme = theme, Warn);
-        var status = new TextBlock { Text = "Connecting to the native engine…" };
-        pages["Overview"] = status;
+        var overview = new OverviewView(dashboard);
+        pages["Overview"] = overview;
         sampler = new Sampler(DispatcherQueue, preferences, (sample, error) =>
         {
-            status.Text = error ?? $"Engine connected · {sample!.ObservedAt.ToLocalTime():T}";
+            dashboard.Update(sample, error);
+            Stamp.Text = dashboard.Updated;
         });
         sampler.Start();
         Nav.SelectedItem = Home;
@@ -55,6 +56,7 @@ public sealed partial class MainWindow : Window
         Notice.IsOpen = true;
     }
 
+    private readonly ViewModels.Dashboard dashboard = new();
     private Sampler? sampler;
     private bool closing;
     private async void OnClosing(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
@@ -70,3 +72,4 @@ public sealed partial class MainWindow : Window
         Close();
     }
 }
+
