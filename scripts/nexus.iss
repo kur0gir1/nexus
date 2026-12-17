@@ -8,7 +8,7 @@
   #define OutputDir "..\artifacts\installer"
 #endif
 #ifndef AppVersion
-  #define AppVersion "0.12.0"
+  #define AppVersion "0.12.1"
 #endif
 
 [Setup]
@@ -53,8 +53,13 @@ Name: "{autodesktop}\NEXUS"; Filename: "{app}\Nexus.App.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\Nexus.App.exe"; Description: "Launch NEXUS"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Nexus.App.exe"; Flags: nowait skipifnotsilent; Check: IsInAppUpdate
 
 [Code]
+function IsInAppUpdate(): Boolean;
+begin
+  Result := ExpandConstant('{param:update|0}') = '1';
+end;
 function HasDotNet10Runtime(): Boolean;
 var
   FindRec: TFindRec;

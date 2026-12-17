@@ -54,19 +54,28 @@ public sealed partial class SettingsView : UserControl
             {
                 XamlRoot = XamlRoot,
                 RequestedTheme = ActualTheme,
-                Title = $"Download and install NEXUS {rel.Tag}?",
-                Content = "NEXUS will download the Windows installer from GitHub Releases, verify its SHA-256 checksum, launch the setup wizard, and close this window so files can update cleanly.",
-                PrimaryButtonText = "Download and install",
+                Title = $"Install NEXUS {rel.Tag}?",
+                Content = "NEXUS will download the update, verify its SHA-256 checksum, install it silently in place, and restart automatically.",
+                PrimaryButtonText = "Update and restart",
                 CloseButtonText = "Cancel",
                 DefaultButton = ContentDialogButton.Close
             };
             if (await confirm.ShowAsync() != ContentDialogResult.Primary) return;
             CheckUpdateButton.IsEnabled = InstallUpdateButton.IsEnabled = false;
-            UpdateStatus.Text = $"Downloading and verifying {rel.Tag}…";
+            UpdateProgress.Value = 0;
+            UpdateProgress.Visibility = Visibility.Visible;
+            UpdateStatus.Text = $"Downloading {rel.Tag}…";
+            var progress = new Progress<(double Percent, long Downloaded, long Total)>(p =>
+            {
+                UpdateProgress.Value = p.Percent;
+                UpdateStatus.Text = p.Total > 0
+                    ? $"Downloading {rel.Tag}… {p.Percent:0}% ({ViewModels.Dashboard.Size((ulong)p.Downloaded)} / {ViewModels.Dashboard.Size((ulong)p.Total)})"
+                    : $"Downloading {rel.Tag}… {ViewModels.Dashboard.Size((ulong)p.Downloaded)}";
+            });
             try
             {
-                var (ok, path, message) = await UpdateService.DownloadVerifiedAsync(rel, CancellationToken.None);
-                UpdateStatus.Text = message;
+                var (ok, path, message) = await UpdateService.DownloadVerifiedAsync(rel, CancellationToken.None, progress);
+                UpdateStatus.Text = ok ? $"Installing {rel.Tag} and restarting…" : message;
                 if (ok && path != null)
                 {
                     UpdateService.LaunchInstaller(path);
@@ -75,6 +84,7 @@ public sealed partial class SettingsView : UserControl
                 }
             }
             catch (Exception ex) { UpdateStatus.Text = ex.Message; }
+            UpdateProgress.Visibility = Visibility.Collapsed;
             CheckUpdateButton.IsEnabled = true;
             InstallUpdateButton.IsEnabled = availableUpdate != null;
         };

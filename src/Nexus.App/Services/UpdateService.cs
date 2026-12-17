@@ -141,7 +141,8 @@ public static class UpdateService
         catch (Exception) { return (false, null, "Could not reach GitHub Releases. Check your internet connection."); }
     }
 
-    public static async Task<(bool Ok, string? InstallerPath, string Message)> DownloadVerifiedAsync(UpdateRelease release, CancellationToken token)
+    public static async Task<(bool Ok, string? InstallerPath, string Message)> DownloadVerifiedAsync(
+        UpdateRelease release, CancellationToken token, IProgress<(double Percent, long Downloaded, long Total)>? progress = null)
     {
         if (!IsAllowedDownloadUrl(release.InstallerUrl) || !IsAllowedDownloadUrl(release.ChecksumUrl))
             return (false, null, "Refused untrusted update download URL.");
@@ -155,9 +156,23 @@ public static class UpdateService
             string? expected = ParseExpectedSha256(sumText, InstallerAssetName);
             if (expected == null) return (false, null, "Release checksum file did not contain a valid SHA-256 hash.");
 
-            using (var stream = await Http.GetStreamAsync(release.InstallerUrl, token))
-            using (var file = File.Create(dest))
-                await stream.CopyToAsync(file, token);
+            using (var rsp = await Http.GetAsync(release.InstallerUrl, HttpCompletionOption.ResponseHeadersRead, token))
+            {
+                rsp.EnsureSuccessStatusCode();
+                long total = rsp.Content.Headers.ContentLength ?? release.InstallerBytes;
+                await using var stream = await rsp.Content.ReadAsStreamAsync(token);
+                await using var file = File.Create(dest);
+                var buffer = new byte[81920];
+                long received = 0;
+                int read;
+                while ((read = await stream.ReadAsync(buffer, token)) > 0)
+                {
+                    await file.WriteAsync(buffer.AsMemory(0, read), token);
+                    received += read;
+                    double pct = total > 0 ? Math.Clamp(received * 100.0 / total, 0, 100) : 0;
+                    progress?.Report((pct, received, total));
+                }
+            }
 
             string actual;
             await using (var verify = File.OpenRead(dest))
@@ -184,10 +199,22 @@ public static class UpdateService
         }
     }
 
+    public static string BuildSilentUpdateArgs(string? installedDir)
+    {
+        string dirArg = !string.IsNullOrWhiteSpace(installedDir)
+            ? $" /DIR=\"{installedDir.TrimEnd('\\')}\""
+            : "";
+        return $"/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /update=1{dirArg}";
+    }
+
     public static void LaunchInstaller(string installerPath)
     {
         if (!File.Exists(installerPath)) throw new FileNotFoundException("Installer not found.", installerPath);
-        AppLog.Current.Write("Update", $"Launching installer {Path.GetFileName(installerPath)}");
-        Process.Start(new ProcessStartInfo(installerPath) { UseShellExecute = true });
+        string? currentDir = Path.GetDirectoryName(Environment.ProcessPath);
+        string? targetDir = !string.IsNullOrEmpty(currentDir) && File.Exists(Path.Combine(currentDir, "unins000.exe"))
+            ? currentDir : null;
+        string args = BuildSilentUpdateArgs(targetDir);
+        AppLog.Current.Write("Update", $"Starting silent in-place update via {Path.GetFileName(installerPath)}");
+        Process.Start(new ProcessStartInfo(installerPath, args) { UseShellExecute = true });
     }
 }

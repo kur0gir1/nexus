@@ -73,6 +73,9 @@ public static class ControlChecks
             """;
         var best = UpdateService.ParseLatestRelease(relJson);
         Check(best is { Tag: "v0.12.0", InstallerBytes: 200 }, "Select newest release with verified assets");
+        string silentArgs = UpdateService.BuildSilentUpdateArgs(@"C:\Users\Test\AppData\Local\Programs\NEXUS\");
+        Check(silentArgs.Contains("/SILENT") && silentArgs.Contains("/update=1") && silentArgs.Contains("/DIR=\"C:\\Users\\Test\\AppData\\Local\\Programs\\NEXUS\""), "Silent in-place update args");
+        Check(!UpdateService.BuildSilentUpdateArgs(null).Contains("/DIR="), "Omit DIR when not in installed folder");
 
         Check(GameScanner.AcfField("\"name\"\t\t\"Hades\"\n\"installdir\"\t\"Hades\"", "installdir") == "Hades", "Steam ACF parse");
         Check(GameScanner.IsHelperExecutable("UnityCrashHandler64.exe") && !GameScanner.IsHelperExecutable("Hades.exe"), "Game helper exe filter");

@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.12.0 |
+| Specification version | 0.12.1 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -491,3 +491,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.11.0 | 2026-12-17 | Add `LICENSE` (MIT), `SECURITY.md`, `ACCESSIBILITY.md`, `CONTRIBUTING.md`, expanded `README.md`; add persistent `AppLog` (`nexus.log`), Start minimized, and explicit UAC `Restart as administrator` in Settings; add dynamic NVML GPU temperature (`PERF-002`), confirmed process termination (`PERF-005`), WMI/DDC-CI brightness (`DSP-003`) & 15s rollback mode switching (`DSP-002`), Lenovo LOQ WMI thermal adapter (`PWR-003`), Windows Bluetooth Settings action (`DEV-009`), bounded local network discovery (`NET-003`), confirmed Recycle Bin temp cleanup (`STO-003`), per-game power profile restore (`GAME-002`), and safe automation actions (`AUTO-001–004`). |
 | 0.11.1 | 2026-12-17 | Add GitHub Actions workflows for Windows x64 CI (`ci.yml`), CodeQL/NuGet/Cargo security auditing (`security.yml`), Dependabot (`dependabot.yml`), and automated tag/manual releases with build provenance attestations (`release.yml`). Add explicit directory selection in `nexus.iss` and `-OutputDir`/`-PromptOutputDir` in `installer.ps1`, pin assembly version in `Directory.Build.props`, and add opt-in in-app update checking & SHA-256-verified installer download/launch (`UpdateService`) in Settings. |
 | 0.12.0 | 2026-12-17 | Fix system-default theme resolution (`UISettings` live listener) and `Start minimized` startup vanish bug; add single-instance window restore and persistent UI state (`AppState`); separate 2.4 GHz USB/HID and Bluetooth sections in Devices with Charging & Asleep states; add live per-device taskbar battery badges (`TrayService`); add automatic Steam/Epic/Xbox/Riot game discovery (`GameScanner`); add live Windows Audio Enhancement EQ via Equalizer APO (`AudioEnhancementService`) with `.peace` import, FxSound-style profiles, auto-preamp anti-clipping, bypass, and backup/restore. |
+| 0.12.1 | 2026-12-17 | Upgrade in-app updater to stream live download progress in Settings, run Inno Setup silently in place (`/SILENT /CLOSEAPPLICATIONS /DIR=... /update=1`) without wizard prompts, and auto-relaunch NEXUS after updating. |
