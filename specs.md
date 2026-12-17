@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.1.1 |
+| Specification version | 0.2.0 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Scaffold — implementation not yet verified |
@@ -152,7 +152,7 @@ This is a proposed initial layout, not a claim about existing files. Keep equiva
 - Do not hold locks while calling into managed code. Prefer snapshot retrieval to cross-language callbacks initially.
 - Build and copy the same architecture/configuration of the DLL with the managed app. Fail with actionable diagnostics if it is missing or incompatible.
 
-Proposed initial exports: ABI version query, engine creation/destruction, system snapshot retrieval, device snapshot retrieval and buffer release, with fallible result codes. Freeze exact signatures in a checked-in ABI contract during implementation; do not treat these conceptual names as an implemented interface.
+ABI v1 is defined by `native/nexus-ffi/nexus.h` and the SystemSample JSON contract in `src/Nexus.App/Interop/NativeEngine.cs`. Use an opaque integer handle for the single engine and an exclusive caller-owned byte buffer to avoid cross-runtime allocation and release. The managed service controls scheduling, cancellation and disposal. WinRT devices follow ADR-010.
 
 ## 4. Functional requirements and module boundaries
 
@@ -428,6 +428,7 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | M3 | Planned | Vendor capability-dependent. |
 | M4 | Planned | Feasibility and safety review required. |
 | M5 | Planned | Packaging decision pending. |
+| ARCH-001 | Implemented | ABI v1, managed wrapper, lifecycle tests and caller-owned UTF-8 buffer. Cargo check with tests compiled. Runtime checks pending integration. |
 
 For a partial milestone, add a per-requirement status row here with ID, status, actual evidence and remaining work; do not duplicate the requirement text.
 
@@ -447,3 +448,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 |---|---|---|
 | 0.1.0 | 2026-12-17 | Initial product baseline: native architecture, wireless battery monitoring, module specifications, privacy and safety boundaries, milestone acceptance criteria and maintenance rules. |
 | 0.1.1 | 2026-12-17 | Prepare ARCH-001, SET-001 and DEV-001–004. Record the toolchain and ADR-009/010. |
+| 0.2.0 | 2026-12-17 | ARCH-001 — ABI v1, managed wrapper, lifecycle tests and caller-owned UTF-8 buffer. |
