@@ -16,6 +16,9 @@ public sealed class TrackedGame
     public long Milliseconds { get; set; }
     [JsonIgnore] public bool? Active { get; private set; }
     private long last;
+    public static bool ValidDuration(long milliseconds) =>
+        milliseconds >= 0 && milliseconds <= TimeSpan.MaxValue.Ticks / TimeSpan.TicksPerMillisecond;
+
 
     public static string Key(string path) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(path).ToUpperInvariant())));
@@ -26,7 +29,7 @@ public sealed class TrackedGame
         // Count only consecutive positive observations. Ignore time asleep or without a provider.
         long elapsed = tick - last;
         if (Active == true && running == true && elapsed is > 0 and <= 35_000)
-            Milliseconds += elapsed;
+            Milliseconds = Math.Min(TimeSpan.MaxValue.Ticks / TimeSpan.TicksPerMillisecond, Milliseconds + elapsed);
         Active = running;
         last = tick;
         return changed;
@@ -69,6 +72,7 @@ public sealed partial class ActivityMonitor
         Rules.Devices(devices, threshold, deviceAlerts, Environment.TickCount64, alert!);
         Changed?.Invoke();
     }
+
     public IReadOnlyList<TrackedGame> Games => state.Games;
     public event Action? Changed;
     private Action<string>? alert;
@@ -86,7 +90,7 @@ public sealed partial class ActivityMonitor
             if (await LocalStore.Current.ReadAsync(StorageKey) is string json)
                 state = JsonSerializer.Deserialize<State>(json) ?? new();
             if (state.Rules is null || !state.Rules.Valid() || state.Games is null || state.Games.Count > Limit ||
-                state.Games.Any(g => g is null || string.IsNullOrEmpty(g.Name) || g.Identity?.Length != 64 || g.Milliseconds < 0))
+                state.Games.Any(g => g is null || string.IsNullOrEmpty(g.Name) || g.Identity?.Length != 64 || !TrackedGame.ValidDuration(g.Milliseconds)))
                 throw new InvalidDataException();
             Ready = true;
         }
@@ -206,5 +210,3 @@ public sealed partial class ActivityMonitor
         await saving;
     }
 }
-
-

@@ -49,20 +49,22 @@ public sealed partial class GamingView : UserControl
             list.Children.Clear();
             foreach (var game in monitor.Games)
             {
+                var title = monitor.Games.Count(g => string.Equals(g.Name, game.Name, StringComparison.OrdinalIgnoreCase)) > 1
+                    ? $"{game.Name} · {game.Identity[..8]}" : game.Name;
                 var label = new TextBlock { TextWrapping = TextWrapping.Wrap };
                 labels.Add(game, label);
                 var remove = new Button { Content = "Remove" };
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(remove, $"Remove {game.Name}");
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(remove, $"Remove {title}");
                 remove.Click += async (_, _) =>
                 {
-                    var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = $"Remove {game.Name}?",
+                    var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = $"Remove {title}?",
                         Content = "This deletes saved playtime and stops tracking this entry. Your files stay in place.",
                         CloseButtonText = "Cancel", PrimaryButtonText = "Remove", DefaultButton = ContentDialogButton.Close };
                     if (await dialog.ShowAsync() == ContentDialogResult.Primary) monitor.Remove(game);
                 };
                 list.Children.Add(new Border { Style = (Style)Application.Current.Resources["Surface"],
                     Child = new StackPanel { Spacing = 8, Children = {
-                        new TextBlock { Text = game.Name, FontSize = 18, TextWrapping = TextWrapping.Wrap },
+                        new TextBlock { Text = title, FontSize = 18, TextWrapping = TextWrapping.Wrap },
                         label, remove
                     }} });
             }
@@ -77,5 +79,3 @@ public sealed partial class GamingView : UserControl
         }
     }
 }
-
-
