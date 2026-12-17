@@ -25,3 +25,5 @@ try
     Console.WriteLine("PASS migration, defaults, concurrent writes, restart and invalid preferences");
 }
 finally { folder.Delete(true); }
+await DeviceChecks.RunAsync();
+Console.WriteLine("PASS Bluetooth state, history and alert policy");

@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.3.1 |
+| Specification version | 0.4.0 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -432,6 +432,8 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | SET-001 | Implemented | Theme, refresh rate and SQLite v1. Release build passed. Runtime and restart checks pending. |
 | PERF-001, OVR-001/003 | Implemented | GetSystemTimes deltas, GlobalMemoryStatusEx and GetTickCount64. Shared samples with local time and gaps. Release build passed, comparison pending. |
 | OVR-004, NET-001/002, PWR-001, STO-001, PERF-004 | In progress | Rust reports battery, AC, volumes, interface counters, addresses and up to 4096 processes ordered by memory. Overview shows the most active adapter and GPU. Provider checks pending. |
+| DEV-001–004, DEV-007, OVR-002 | Implemented | Paired Classic and LE endpoints grouped by container. Windows battery property or GATT 180F/2A19 with access checks. Label components only with descriptor evidence. Battery and reconnect tests pending. |
+| DEV-005/006, SET-004 | Implemented in Devices | devices.v1 holds up to 1024 samples. Save changes or hourly, retain 1/7/30 days (default 7), clear with confirmation. Optional alerts re-arm after five percentage points of recovery and 30 minutes. Diagnostic export pending. |
 
 For a partial milestone, add a per-requirement status row here with ID, status, actual evidence and remaining work; do not duplicate the requirement text.
 
@@ -455,3 +457,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.2.2 | 2026-12-17 | Integrate ARCH-001, WinUI window lifecycle and SET-001 with bounded delivery and SQLite migration. |
 | 0.3.0 | 2026-12-17 | Connect OVR-001/003 to shared PERF-001 samples. Merge engine change 16d080f. |
 | 0.3.1 | 2026-12-17 | Integrate background inventories and overview summaries. |
+| 0.4.0 | 2026-12-17 | Integrate DEV-001–007, OVR-002 and history controls for SET-004. |

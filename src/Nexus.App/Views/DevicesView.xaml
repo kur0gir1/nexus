@@ -1,0 +1,70 @@
+<UserControl x:Class="Nexus.App.Views.DevicesView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:Nexus.App.ViewModels">
+    <ScrollViewer>
+        <StackPanel Padding="0,0,12,24" Spacing="12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel VerticalAlignment="Center" Spacing="3">
+                    <TextBlock Text="Bluetooth" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                    <TextBlock Text="{x:Bind Model.Status, Mode=OneWay}" TextWrapping="Wrap"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               AutomationProperties.LiveSetting="Polite"/>
+                </StackPanel>
+                <Button Grid.Column="1" Click="Refresh" IsEnabled="{x:Bind Model.CanRefresh, Mode=OneWay}"
+                        ToolTipService.ToolTip="Check connected devices and request access to battery readings if needed">
+                    <StackPanel Spacing="8" Orientation="Horizontal">
+                        <FontIcon Glyph="&#xE72C;" FontSize="15"/>
+                        <TextBlock Text="Refresh"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+            <ItemsControl ItemsSource="{x:Bind Model.Rows, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DeviceRow">
+                        <Border Style="{StaticResource Surface}" Margin="0,0,0,8">
+                            <StackPanel Spacing="6">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="{x:Bind Device.Name}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                                    <TextBlock Grid.Column="1" Text="{x:Bind Warning}" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                                </Grid>
+                                <TextBlock Text="{x:Bind Device.Description}" TextWrapping="Wrap"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                <TextBlock Text="{x:Bind Battery}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{x:Bind LastSeen}" Style="{ThemeResource CaptionTextBlockStyle}"/>
+                                <Expander Header="Recent readings" HorizontalAlignment="Stretch" Margin="0,6,0,0">
+                                    <TextBlock Text="{x:Bind History}" TextWrapping="Wrap"/>
+                                </Expander>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Style="{StaticResource Surface}">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Battery monitoring" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                    <TextBlock Text="NEXUS checks paired devices every minute. Refresh may request permission to read connected Bluetooth LE batteries."
+                               TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <ToggleSwitch x:Name="Alerts" Header="Low battery alerts" Toggled="AlertsChanged"
+                                  IsEnabled="{x:Bind Model.Ready, Mode=OneWay}"/>
+                    <ComboBox x:Name="Threshold" Header="Warn at or below" MinWidth="180"
+                              IsEnabled="{x:Bind Model.Ready, Mode=OneWay}" SelectionChanged="PreferenceChanged"/>
+                    <TextBlock Text="A new alert requires a 5-point recovery above the threshold and a 30-minute cooldown."
+                               TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <ComboBox x:Name="Retention" Header="Keep history on this PC" MinWidth="180"
+                              IsEnabled="{x:Bind Model.Ready, Mode=OneWay}" SelectionChanged="PreferenceChanged">
+                        <x:String>1 day</x:String>
+                        <x:String>7 days</x:String>
+                        <x:String>30 days</x:String>
+                    </ComboBox>
+                    <TextBlock Text="Saves battery changes and hourly readings, up to 1,024 entries. Each device shows its latest 12 readings."
+                               TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <Button Content="Clear history" Click="ConfirmClear" IsEnabled="{x:Bind Model.Ready, Mode=OneWay}"/>
+                    <TextBlock Text="{x:Bind Model.StoreStatus, Mode=OneWay}" TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Polite"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

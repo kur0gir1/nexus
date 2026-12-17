@@ -1,0 +1,59 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Nexus.App.Services;
+using Nexus.App.ViewModels;
+
+namespace Nexus.App.Views;
+
+public sealed partial class DevicesView : UserControl
+{
+    private static readonly int[] RetentionDays = [1, 7, 30];
+    private readonly DevicesViewModel Model = new();
+    private bool _loaded;
+
+    public DevicesView()
+    {
+        InitializeComponent();
+        for (var value = 5; value <= 50; value += 5) Threshold.Items.Add($"{value}%");
+    }
+
+    public string Summary => Model.Summary;
+    public string Status => Model.Status;
+    public event Action? Changed { add => Model.Changed += value; remove => Model.Changed -= value; }
+    public event Action<string>? LowBattery { add => Model.LowBattery += value; remove => Model.LowBattery -= value; }
+
+    public async Task StartAsync(LocalStore store)
+    {
+        await Model.StartAsync(store.ReadAsync, store.WriteAsync);
+        Alerts.IsOn = Model.Journal.Alerts;
+        Threshold.SelectedIndex = Model.Journal.Threshold / 5 - 1;
+        Retention.SelectedIndex = Array.IndexOf(RetentionDays, Model.Journal.RetentionDays);
+        _loaded = true;
+    }
+
+    public Task StopAsync() => Model.StopAsync();
+    public Task ClearHistoryAsync() => Model.ClearHistoryAsync();
+
+    private async void Refresh(object sender, RoutedEventArgs args) => await Model.RefreshAsync(true);
+    private async void AlertsChanged(object sender, RoutedEventArgs args) => await SavePreferencesAsync();
+    private async void PreferenceChanged(object sender, SelectionChangedEventArgs args) => await SavePreferencesAsync();
+
+    private Task SavePreferencesAsync() =>
+        _loaded && Threshold.SelectedIndex >= 0 && Retention.SelectedIndex >= 0
+            ? Model.ConfigureAsync(Alerts.IsOn, (Threshold.SelectedIndex + 1) * 5, RetentionDays[Retention.SelectedIndex])
+            : Task.CompletedTask;
+
+    private async void ConfirmClear(object sender, RoutedEventArgs args)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "Clear device history?",
+            Content = "This removes stored battery readings, last-seen times and alert cooldowns on this PC. Your preferences stay in place.",
+            CloseButtonText = "Cancel",
+            PrimaryButtonText = "Clear",
+            DefaultButton = ContentDialogButton.Close
+        };
+        if (await dialog.ShowAsync() == ContentDialogResult.Primary) await ClearHistoryAsync();
+    }
+}

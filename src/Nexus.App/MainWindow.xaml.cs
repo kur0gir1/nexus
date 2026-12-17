@@ -29,6 +29,7 @@ public sealed partial class MainWindow : Window
         Root.Loaded -= Start;
         try { await preferences.LoadAsync(); }
         catch (Exception) { Warn("Couldn’t load local settings. Using defaults."); }
+        if (closing) return;
         Root.RequestedTheme = preferences.Theme;
         pages["Settings"] = new SettingsView(preferences, theme => Root.RequestedTheme = theme, Warn);
         var overview = new OverviewView(dashboard);
@@ -40,6 +41,14 @@ public sealed partial class MainWindow : Window
         });
         sampler.Start();
         Nav.SelectedItem = Home;
+        devices = new DevicesView();
+        pages["Devices"] = devices;
+        overview.EnableDevices(() => Nav.SelectedItem = DevicesItem);
+        devices.Changed += () => overview.UpdateDevices(devices.Summary);
+        devices.LowBattery += Warn;
+        overview.UpdateDevices(devices.Summary);
+        try { await devices.StartAsync(LocalStore.Current); }
+        catch (Exception) { Warn("Couldn’t start Bluetooth monitoring. Try Refresh in Devices."); }
     }
 
     private void Navigate(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
@@ -57,6 +66,7 @@ public sealed partial class MainWindow : Window
     }
 
     private readonly ViewModels.Dashboard dashboard = new();
+    private DevicesView? devices;
     private Sampler? sampler;
     private bool closing;
     private async void OnClosing(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
@@ -67,6 +77,7 @@ public sealed partial class MainWindow : Window
         Nav.IsEnabled = false;
         await Task.Yield();
         if (sampler != null) await sampler.StopAsync();
+        if (devices != null) await devices.StopAsync();
         await preferences.FlushAsync();
         AppWindow.Closing -= OnClosing;
         Close();
