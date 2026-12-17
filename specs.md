@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.1.1 |
+| Specification version | 0.1.2 |
 | Last updated | 2026-12-17 |
 | Owner | Gilbert S. Lerion |
 | Status | Scaffold — implementation not yet verified |
@@ -423,7 +423,8 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | Milestone | Status | Evidence / blocker |
 |---|---|---|
 | M0 | In progress | ARCH-001 scaffold. Windows 11 x64 build 26300, SDK 26100, Visual Studio 18 Community, .NET 10.0.302 and Rust 1.99.1 MSVC. Empty projects only. |
-| M1 | Planned | Hardware capability verification pending. |
+| M1 | In progress | Hardware capability verification pending. |
+| DEV-001–004, DEV-007 | In progress | BluetoothProvider compiles as a library. Paired Windows Classic and LE endpoints grouped by container, Windows battery property and GATT 180F/2A19. Only connected LE devices use GATT, with unknown permission deferred to explicit refresh. No physical battery or reconnect verification yet. |
 | M2 | Planned | Depends on M0/M1. |
 | M3 | Planned | Vendor capability-dependent. |
 | M4 | Planned | Feasibility and safety review required. |
@@ -447,3 +448,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 |---|---|---|
 | 0.1.0 | 2026-12-17 | Initial product baseline: native architecture, wireless battery monitoring, module specifications, privacy and safety boundaries, milestone acceptance criteria and maintenance rules. |
 | 0.1.1 | 2026-12-17 | Prepare ARCH-001, SET-001 and DEV-001–004. Record the toolchain and ADR-009/010. |
+| 0.1.2 | 2026-12-17 | Add DEV-001–004/007 Windows Bluetooth provider and deterministic checks. The host has a Bluetooth radio but no present peripheral nodes in the initial PnP inventory. |
