@@ -6,6 +6,7 @@ using namespace System.Windows.Automation
 param(
     [Parameter(Mandatory)][string] $Exe,
     [switch] $Resize,
+    [switch] $GameLibrary,
     [ValidateSet('Missing','Incompatible')][string] $EngineError,
     [ValidateRange(5,120)][int] $TimeoutSeconds = 25
 )
@@ -71,6 +72,44 @@ function Select-NexusPage([string] $Page) {
     Assert-NexusPage $Page
 }
 
+function Test-NexusLibrary {
+    # The smoke profile has no saved games. Scan locally, filter and register
+    # one result in that profile without starting a game or changing power plans.
+    function Find-LibraryItem([string] $Name) {
+        $condition = [PropertyCondition]::new([AutomationElement]::NameProperty, $Name)
+        $window.FindFirst([TreeScope]::Descendants, $condition)
+    }
+    $scan = Wait-NexusState 'library scan button' { Find-LibraryItem 'Scan PC' }
+    $scan.GetCurrentPattern([InvokePattern]::Pattern).Invoke()
+    $count = Wait-NexusState 'local scan completion' {
+        $condition = [PropertyCondition]::new([AutomationElement]::ControlTypeProperty, [ControlType]::Text)
+        foreach ($item in $window.FindAll([TreeScope]::Descendants, $condition)) {
+            if ($item.Current.Name -match '^Found (\d+) games? in this scan') { return $Matches[1] }
+            if ($item.Current.Name -like 'No games found here*') { return 'empty' }
+        }
+    }
+    $search = Find-LibraryItem 'Search games or sources'
+    $value = $search.GetCurrentPattern([ValuePattern]::Pattern)
+    $value.SetValue([guid]::NewGuid().ToString())
+    $null = Wait-NexusState 'no search results' { Find-LibraryItem 'No matching discoveries' }
+    $value.SetValue('')
+    if ($count -eq 'empty') {
+        Write-Output 'PASS empty game scan and search. Registration skipped.'
+        return
+    }
+    $add = Wait-NexusState 'game result' {
+        $condition = [PropertyCondition]::new([AutomationElement]::ControlTypeProperty, [ControlType]::Button)
+        foreach ($button in $window.FindAll([TreeScope]::Descendants, $condition)) {
+            if ($button.Current.Name -like 'Add *' -and
+                $button.Current.Name -notin 'Add all','Add results','Add game executable') { return $button }
+        }
+    }
+    $title = $add.Current.Name.Substring(4)
+    $add.GetCurrentPattern([InvokePattern]::Pattern).Invoke()
+    $null = Wait-NexusState 'registration in the isolated library' { Find-LibraryItem "Remove $title" }
+    Write-Output "PASS local game scan ($count), search, clear and isolated registration"
+}
+
 $start = [Diagnostics.ProcessStartInfo]::new($Exe, '--smoke-test')
 $start.WorkingDirectory = [IO.Path]::GetDirectoryName($Exe)
 $start.UseShellExecute = $false
@@ -104,6 +143,7 @@ try {
     foreach ($page in @('Performance','Power','Devices','Audio','Display','Network',
                         'Gaming','Storage','Automation','Settings','Overview')) {
         Select-NexusPage $page
+        if ($GameLibrary -and $page -eq 'Gaming') { Test-NexusLibrary }
     }
 
     if ($Resize) {

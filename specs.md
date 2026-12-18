@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.13.1 |
+| Specification version | 0.13.2 |
 | Last updated | 2026-12-19 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -501,3 +501,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.12.7 | 2026-12-19 | Ship the folded N logo for Windows and the installer. Windows loaded all nine icon sizes and installer compilation passed. |
 | 0.13.0 | 2026-12-19 | GAME-001. Add bounded local library scanning, secondary Steam library artwork and executable selection for playtime. Managed checks passed with Steam, Epic, Xbox, Riot, folder, helper, duplicate and cancellation fixtures. A read-only scan found eight games and two cached headers on one PC. Launch tracking for individual titles remains untested. |
 | 0.13.1 | 2026-12-19 | GAME-001–003. Add responsive searchable cards, local artwork, explicit folder scan and cancellation, filtered bulk registration and saved friendly titles. Release build and managed tests including registration metadata serialization passed. Visual checks and live game launches pending. |
+| 0.13.2 | 2026-12-19 | Integrate taskbar, branding and discovery for app 0.13.2. Release, Rust lint, six native tests, managed checks, all 11 pages and both engine failure cases passed. The optional -GameLibrary desktop test found eight games, searched and registered one in an isolated profile. |

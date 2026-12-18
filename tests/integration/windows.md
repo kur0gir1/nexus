@@ -55,3 +55,11 @@ Executed from repository root on 2026-12-17:
 Release 0.12.4 on Windows build 26300 passed locked restore and build with zero warnings and errors, all six Rust tests, all managed checks, all 11 pages, resize, shutdown and both engine failure fixtures. Rust formatting and Clippy with warnings denied passed. The shell was elevated. Live Akko keyboard and mouse reports both returned 69%. These are USB receiver readings.
 
 The first isolation check exposed seven synthetic automation events in the normal app log. The test used a counter in place of system changes. After removing the exact test suffix and isolating both hosts, SHA-256 digests of the regular database and log were identical before and after the entire suite. No test profile directories remained.
+
+## 2026-12-19 desktop integration, version 0.13.2
+
+The combined Release build passed locked restore with zero warnings and errors, six native tests, managed checks, Rust formatting and Clippy. The WinUI smoke test passed all 11 pages, resize, normal shutdown, missing DLL and incompatible ABI handling. The normal database and log hashes stayed unchanged during the suite.
+
+Run `powershell.exe -NoProfile -MTA -File tests/integration/smoke.ps1 -Exe <absolute-path-to-Nexus.App.exe> -Resize -GameLibrary` for a local discovery pass in a temporary profile. The UI found eight games here, filtered the list, cleared the filter and registered a single result. An empty host skips registration. This test never starts a game or chooses a power plan.
+
+Live USB checks showed one charging mouse at 79%, 84%, 93% and 100% while its radio slept. The keyboard separately reported 69% and later sleep. Native taskbar pixel checks covered both themes at 100%, 125%, 150% and 200%. Disconnect and ambiguous pairing cases used fixtures.
