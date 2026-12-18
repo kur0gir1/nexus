@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.13.0 |
+| Specification version | 0.13.1 |
 | Last updated | 2026-12-19 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -449,7 +449,7 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | SET-004 export | Implemented | User-selected local JSON file, only versions, observation time, error and inventory counts. |
 | STO-001–003 | Implemented | Drive counters plus `MSFT_Volume`, cancellable read-only folder analysis, and confirmed reversible user-Temp cleanup to Recycle Bin (`SHFileOperation` `FOF_ALLOWUNDO`, unit-tested). |
 | NET-001–003 | Implemented | Adapter readings, DNS lookup or single ICMP ping (5s bound), and opt-in bounded local private `/24` discovery (8s bound, cancellable). No automatic probes. |
-| GAME-001–003 | Implemented for playtime & profiles | Steam and Epic manifests, Xbox game configs, Riot, HoYoPlay, EA, GOG and Ubisoft default folders and standalone Unity/Unreal games under Games or Gamer. Bounded, cancellable fixed-disk scans skip reparse points, offline files and known helpers. Ranking is heuristic and may miss games or alternate launch modes. Up to 32 executable identities by filename and hashed path, consecutive playtime accounting, and optional per-game Windows power plan apply/restore on exit. No FPS provider. |
+| GAME-001–003 | Implemented for playtime & profiles | Steam and Epic manifests, Xbox game configs, Riot, HoYoPlay, EA, GOG and Ubisoft default folders and standalone Unity/Unreal games under Games or Gamer. Bounded, cancellable fixed-disk scans skip reparse points, offline files and known helpers. Ranking is heuristic and may miss games or alternate launch modes. Searchable cards use local Steam headers, Windows executable thumbnails or a fallback glyph. Manual scan locations and discovered paths stay in memory. Scans return at most 256 results and bound directory work. Up to 32 explicit registrations store optional display title and source plus executable identities by filename and hashed path, consecutive playtime accounting, and optional per-game Windows power plan apply/restore on exit. No FPS provider. |
 | AUTO-001–004 | Implemented | Opt-in local alerts and safe power/brightness actions, power conditions, cooldown, loop guard, per-session status and persistent `AppLog` entries. No arbitrary shell commands. |
 
 For a partial milestone, add a per-requirement status row here with ID, status, actual evidence and remaining work; do not duplicate the requirement text.
@@ -496,3 +496,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.12.3 | 2026-12-17 | Apply BatteryHub (`Wireless-Device-Battery-Monitor`) architecture: parent `TaskbarBatteryStrip` directly to `Shell_TrayWnd` as `WS_CHILD \| WS_CLIPSIBLINGS` + `WS_EX_LAYERED` (native taskbar Z-order, Explorer restart recovery, `StepPastOtherWidgets`, `RecoverHorizontalWidgetX`, DWM accented-taskbar luminance check), fix RongYuan `0xF7` byte offsets (`[2]=kb%`, `[3]=ms%`, `[4]=kb offline`, `[5]=ms offline`, feature-only open, 3x retry), and add checksummed Akko/Yinchen `0x1A` query + `HidD_FlushQueue`. |
 | 0.12.4 | 2026-12-19 | SET-001, AUTO-001, NFR-006 and M5. Give desktop smoke and managed tests separate temporary SQLite and log files. Default the installer version to Directory.Build.props. Release, six native tests, managed checks, 11-page smoke, ABI failures and lint passed. |
 | 0.13.0 | 2026-12-19 | GAME-001. Add bounded local library scanning, secondary Steam library artwork and executable selection for playtime. Managed checks passed with Steam, Epic, Xbox, Riot, folder, helper, duplicate and cancellation fixtures. A read-only scan found eight games and two cached headers on one PC. Launch tracking for individual titles remains untested. |
+| 0.13.1 | 2026-12-19 | GAME-001–003. Add responsive searchable cards, local artwork, explicit folder scan and cancellation, filtered bulk registration and saved friendly titles. Release build and managed tests including registration metadata serialization passed. Visual checks and live game launches pending. |
