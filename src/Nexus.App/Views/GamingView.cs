@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
+using System.Runtime.InteropServices.WindowsRuntime;
 using Nexus.App.Services;
 using Windows.Storage;
 using Windows.Storage.FileProperties;
@@ -27,7 +28,8 @@ public sealed partial class GamingView : UserControl
     private readonly Dictionary<string, DiscoveredGame> manual = new();
     private readonly Dictionary<string, DiscoveredGame> catalog = new();
     private readonly Dictionary<TrackedGame, TextBlock> labels = new();
-    private readonly Dictionary<string, Task<BitmapImage?>> artwork = new();
+    private readonly Dictionary<string, Task<ImageSource?>> artwork = new();
+    private readonly Dictionary<string, DiscoveredGame> clients = new();
     private readonly SemaphoreSlim loaders = new(4);
     private CancellationTokenSource? scanning;
     private DiscoveredGame[] detected = [], matches = [];
@@ -144,6 +146,9 @@ public sealed partial class GamingView : UserControl
             else foreach (var game in games) manual[game.Identity] = game;
             catalog.Clear();
             foreach (var game in detected.Concat(manual.Values)) catalog.TryAdd(game.Identity, game);
+            clients.Clear();
+            foreach (var game in detected)
+                if (game.Client is { } client) clients.TryAdd(client.Identity, client);
             artwork.Clear();
             AppLog.Current.Write("Gaming", $"Scan found {games.Length} installed games");
             status.Text = games.Length == 0 ? "No games found here. Try another folder or choose an .exe."
@@ -219,7 +224,7 @@ public sealed partial class GamingView : UserControl
         }
         foreach (var game in tracked)
         {
-            var item = catalog.GetValueOrDefault(game.Identity);
+            var item = catalog.GetValueOrDefault(game.Identity) ?? clients.GetValueOrDefault(game.Identity);
             string name = item?.Title ?? game.Title ?? Path.GetFileNameWithoutExtension(game.Name);
             string source = item?.Source ?? game.Source ?? "Local";
             if (!$"{name} {source} {game.Name}".Contains(query, StringComparison.OrdinalIgnoreCase)) continue;
@@ -302,6 +307,11 @@ public sealed partial class GamingView : UserControl
                 if (!artwork.TryGetValue(item.Identity, out var load)) artwork[item.Identity] = load = LoadArtAsync(item);
                 if (await load is { } bitmap && image.IsLoaded)
                 {
+                    if (bitmap is WriteableBitmap)
+                    {
+                        image.Height = 68;
+                        image.Stretch = Stretch.Uniform;
+                    }
                     image.Source = bitmap;
                     icon.Visibility = Visibility.Collapsed;
                 }
@@ -316,27 +326,40 @@ public sealed partial class GamingView : UserControl
             Child = new StackPanel { Spacing = 8, Children = { banner, new StackPanel { Spacing = 2, Children = { title, meta } }, controls } } };
     }
 
-    private async Task<BitmapImage?> LoadArtAsync(DiscoveredGame game)
+    private async Task<ImageSource?> LoadArtAsync(DiscoveredGame game)
     {
         await loaders.WaitAsync();
         try
         {
-            if (!await Task.Run(() => GameScanner.IsLocal(game.Artwork ?? game.ExecutablePath))) return null;
-            var image = new BitmapImage { DecodePixelWidth = game.Artwork == null ? 128 : 460 };
-            if (game.Artwork != null)
+            if (game.Artwork != null && await Task.Run(() => GameScanner.IsLocal(game.Artwork)))
             {
-                var file = await StorageFile.GetFileFromPathAsync(game.Artwork);
-                using var stream = await file.OpenReadAsync();
-                if (stream.Size > 8 * 1024 * 1024) return null;
-                await image.SetSourceAsync(stream);
+                try
+                {
+                    var file = await StorageFile.GetFileFromPathAsync(game.Artwork);
+                    using var stream = await file.OpenReadAsync();
+                    if (stream.Size is > 0 and <= 8 * 1024 * 1024)
+                    {
+                        var cover = new BitmapImage { DecodePixelWidth = 460 };
+                        await cover.SetSourceAsync(stream);
+                        return cover;
+                    }
+                }
+                catch (Exception) { /* A removed or corrupt header can fall back to the executable. */ }
             }
-            else
+            if (await Task.Run(() => GameIcon.Read(game.ExecutablePath)) is { } pixels)
             {
-                var file = await StorageFile.GetFileFromPathAsync(game.ExecutablePath);
-                using var icon = await file.GetThumbnailAsync(ThumbnailMode.SingleItem, 128);
-                if (icon == null) return null;
-                await image.SetSourceAsync(icon);
+                var bitmap = new WriteableBitmap(GameIcon.Size, GameIcon.Size);
+                using var buffer = bitmap.PixelBuffer.AsStream();
+                buffer.Write(pixels);
+                bitmap.Invalidate();
+                return bitmap;
             }
+            if (!await Task.Run(() => GameScanner.IsLocal(game.ExecutablePath))) return null;
+            var executable = await StorageFile.GetFileFromPathAsync(game.ExecutablePath);
+            using var icon = await executable.GetThumbnailAsync(ThumbnailMode.SingleItem, 128);
+            if (icon == null) return null;
+            var image = new BitmapImage { DecodePixelWidth = 128 };
+            await image.SetSourceAsync(icon);
             return image;
         }
         catch (Exception) { return null; }

@@ -9,6 +9,7 @@ namespace Nexus.App.Services;
 public sealed record DiscoveredGame(string Title, string Source, string ExecutablePath, string? Artwork = null)
 {
     public string Identity { get; } = TrackedGame.Key(ExecutablePath);
+    public DiscoveredGame? Client { get; init; }
 }
 
 // One scanner per operation. Never execute a target, follow a junction or fetch online metadata.
@@ -119,12 +120,12 @@ public sealed partial class GameScanner(CancellationToken token)
         return IsLocal(path) ? Path.GetFullPath(path) : null;
     }
 
-    private void Add(string title, string source, string? path, string? art = null)
+    private void Add(string title, string source, string? path, string? art = null, DiscoveredGame? client = null)
     {
         if (string.IsNullOrWhiteSpace(title) || title.Length > 160 || title.Any(char.IsControl) || path == null ||
             !path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || IsHelperExecutable(Path.GetFileName(path)) ||
             found.Count >= 256 || !IsLocal(path) || !File.Exists(path)) return;
-        var game = new DiscoveredGame(title.Trim(), source, Path.GetFullPath(path), art);
+        var game = new DiscoveredGame(title.Trim(), source, Path.GetFullPath(path), art) { Client = client };
         found.TryAdd(game.Identity, game);
     }
 
@@ -205,7 +206,17 @@ public sealed partial class GameScanner(CancellationToken token)
             bool unity = IsLocal(Path.Combine(parent, Path.GetFileNameWithoutExtension(exe) + "_Data"));
             if (requireGameMarker && !unity && !IsShipping(exe)) continue;
             if (unity && source == "Local") title = Path.GetFileName(parent);
-            Add(Friendly(title), source, exe);
+            // Older versions registered Riot clients. Match by exact path hash
+            // for display only, without redirecting playtime or power profiles.
+            string? clientPath = source == "Riot Games" ? title switch
+            {
+                "League of Legends" => RelativeTarget(dir, "LeagueClient.exe"),
+                "Teamfight Tactics" => RelativeTarget(dir, @"Live\TFTClient.exe"),
+                _ => null
+            } : null;
+            var client = clientPath != null && File.Exists(clientPath) && !clientPath.Equals(exe, StringComparison.OrdinalIgnoreCase)
+                ? new DiscoveredGame(title, "Riot client", clientPath) : null;
+            Add(Friendly(title), source, exe, client: client);
         }
     }
 

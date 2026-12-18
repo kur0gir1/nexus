@@ -39,9 +39,14 @@ internal static class GameScannerChecks
             Put("bad.exe");
             scanner.ScanEpic(Local("Manifests"));
             string league = Put(@"Riot\League of Legends\Game\League of Legends.exe");
-            Put(@"Riot\League of Legends\LeagueClient.exe");
+            string client = Put(@"Riot\League of Legends\LeagueClient.exe");
             Put(@"Riot\Riot Client\RiotClientServices.exe");
             scanner.ScanCollection(Local("Riot"), "Riot Games");
+            if (scanner.Results.Single(g => g.ExecutablePath == league).Client?.Identity != TrackedGame.Key(client))
+                throw new Exception("Legacy client artwork identity.");
+            if (GameIcon.Read(client) != null || GameIcon.Read(Path.Combine(AppContext.BaseDirectory, "Nexus.App.exe"))
+                is not { Length: GameIcon.Size * GameIcon.Size * 4 })
+                throw new Exception("Executable icon extraction or missing icon fallback.");
             Put(@"Xbox\Orbit\Content\MicrosoftGame.config", """<Game><ExecutableList><Executable Name="bin\orbit64.exe" /></ExecutableList></Game>""");
             Put(@"Xbox\Orbit\Content\Orbit.exe");
             string xbox = Put(@"Xbox\Orbit\Content\bin\orbit64.exe");
