@@ -58,6 +58,8 @@ public sealed class TrayService : IDisposable
         data.Flags |= Message | Icon;
         data.Callback = Callback;
         data.Icon = SendMessageW(hwnd, 0x007F, 2, 0);
+        // The .NET application icon is the shared 32512 resource in the app host.
+        if (data.Icon == 0) data.Icon = LoadIconW(GetModuleHandleW(null), 32512);
         if (data.Icon == 0) data.Icon = LoadIconW(0, 32512);
         if (data.Icon == 0 || !Shell_NotifyIconW(Add, ref data)) return false;
         data.Version = 4;
@@ -205,6 +207,7 @@ public sealed class TrayService : IDisposable
     [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)] private static extern uint RegisterWindowMessageW(string name);
     [DllImport("user32.dll")] private static extern nint SendMessageW(nint window, uint message, nuint w, nint l);
     [DllImport("user32.dll")] private static extern bool PostMessageW(nint window, uint message, nuint w, nint l);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)] private static extern nint GetModuleHandleW(string? name);
     [DllImport("user32.dll")] private static extern nint LoadIconW(nint instance, nint name);
     [DllImport("user32.dll")] private static extern nint CreatePopupMenu();
     [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)] private static extern bool AppendMenuW(nint menu, uint flags, nuint id, string label);

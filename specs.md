@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.12.6 |
+| Specification version | 0.12.7 |
 | Last updated | 2026-12-19 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -335,6 +335,7 @@ Store configuration and history in the proper per-user application data location
 ## 6. Interface and interaction
 
 - Native Windows 11 Fluent Design, WinUI controls, Mica where supported (solid-color fallback), Segoe UI Variable/system typography.
+- Use the folded N from `src/Nexus.App/Assets/Nexus.svg` for the title bar, taskbar, Alt+Tab, tray, executable, shortcuts and setup/uninstaller. Keep the 128 px PNG and Windows ICO (16, 20, 24, 32, 40, 48, 64, 128 and 256 px) in source control. Regenerate them with `scripts/icons.cjs` after artwork changes. Normal builds do not require Node.js.
 - Support system, light and dark themes; respect high contrast, text scaling and reduced-motion preferences.
 - Navigation: Overview, Performance, Power, Devices, Audio, Display, Network, Gaming, Storage, Automation, Settings.
 - Expose only implemented destinations as actionable. Roadmap pages, if shown, must be clearly disabled or marked planned; no fake buttons or placeholder metrics in release builds.
@@ -497,3 +498,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.12.4 | 2026-12-19 | SET-001, AUTO-001, NFR-006 and M5. Give desktop smoke and managed tests separate temporary SQLite and log files. Default the installer version to Directory.Build.props. Release, six native tests, managed checks, 11-page smoke, ABI failures and lint passed. |
 | 0.12.5 | 2026-12-19 | DEV-008, SET-002. Reconcile a single Akko 38EE:000B charging or full mouse and sleeping 38EE:000C receiver under the receiver ID before history, alerts and display. Keep ambiguous pairs and two active devices separate. Release build and managed checks passed. Live USB showed one mouse charging at 79% and keyboard at 69%. |
 | 0.12.6 | 2026-12-19 | SET-002. Replace taskbar keyboard and mouse font glyphs with compact outlined vectors. Use one green bolt during charging, a muted zZz for sleep and digit-aware widths. Native buffer checks passed at 100%, 125%, 150% and 200% in both themes. |
+| 0.12.7 | 2026-12-19 | Ship the folded N logo for Windows and the installer. Windows loaded all nine icon sizes and installer compilation passed. |

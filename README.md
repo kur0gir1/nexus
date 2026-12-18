@@ -1,4 +1,4 @@
-# NEXUS for Windows 11
+# <img src="src/Nexus.App/Assets/Nexus.png" alt="" width="36" height="36" align="center"> NEXUS for Windows 11
 
 > **Your system. Your control.**
 
