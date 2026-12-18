@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.12.4 |
+| Specification version | 0.13.0 |
 | Last updated | 2026-12-19 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -258,7 +258,7 @@ Do not continuously probe external services, scan networks without user initiati
 
 | ID | Priority | Requirement |
 |---|---|---|
-| GAME-001 | P2 | Allow users to register game executables and detect user-selected game sessions. |
+| GAME-001 | P2 | Discover installed games locally, support scans of user-selected folders and detect sessions only for explicitly registered executables. |
 | GAME-002 | P2 | Apply explicitly configured performance/audio/display profiles on game launch and restore prior settings on exit when safe. |
 | GAME-003 | P2 | Track local playtime and verified frame/performance metrics if a compatible non-intrusive provider exists. |
 
@@ -430,7 +430,7 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | M1 | In progress | Hardware capability verification pending. |
 | M2 | In progress | Integrating independent providers. |
 | M3 | In progress | `PERF-005` (confirmed process termination), `PWR-003` (isolated Lenovo LOQ/Legion WMI thermal profile & CPU/GPU temps), `DEV-008` (Akko 2.4G keyboard/mouse + wireless USB dongles), `DEV-009` (Windows Bluetooth Settings launcher), `DSP-002` (15s auto-rollback mode switching), `DSP-003` (WMI internal + DDC/CI brightness), `NET-003` (opt-in bounded local `/24` discovery), and `STO-003` (confirmed Recycle Bin temp cleanup) implemented and unit-tested. `DEV-010` (Android companion) remains a separate future project. |
-| M4 | In progress | `AUD-002/003` (live system-wide Windows Audio Enhancement via Equalizer APO backend, `.peace` preset import, built-in FxSound-style profiles, auto-preamp anti-clipping, bypass & config backup/restore), `GAME-001/002/003` (automatic read-only Steam/Epic/Xbox/Riot game discovery + playtime + on-launch power profile apply & exit restore; no FPS overlay), `AUTO-001–004` (opt-in local alerts + safe power/brightness actions with loop/conflict guards and persistent logging). |
+| M4 | In progress | `AUD-002/003` (live system-wide Windows Audio Enhancement via Equalizer APO backend, `.peace` preset import, built-in FxSound-style profiles, auto-preamp anti-clipping, bypass & config backup/restore), `GAME-001/002/003` (automatic read-only game discovery from local launcher libraries and common game directories + playtime + on-launch power profile apply & exit restore; no FPS overlay), `AUTO-001–004` (opt-in local alerts + safe power/brightness actions with loop/conflict guards and persistent logging). |
 | M5 | In progress | Unsigned per-user ZIP (`scripts/package.ps1`) and Inno Setup 6 `.exe` wizard (`scripts/installer.ps1` with `-OutputDir` / `-PromptOutputDir` -> `NEXUS-Setup-win-x64.exe`, customizable install directory, Start Menu shortcut, Windows Settings Uninstall, preserves `%LOCALAPPDATA%\Nexus`), plus opt-in Settings update checker with SHA-256 verification (`UpdateService`) and GitHub Actions Release workflow. Clean-machine, cross-version, license audit and signing remain. |
 | ARCH-001 | Implemented | ABI v1, managed wrapper, lifecycle tests and caller-owned UTF-8 buffer. Cargo check with tests compiled. Lifecycle, missing DLL and incompatible ABI checks passed. |
 | SET-001 | Implemented | Theme, refresh rate and SQLite v1. SQLite migration, concurrent writes and reopen tests passed. Light theme persisted through a normal restart on the December 17 build. |
@@ -449,7 +449,7 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | SET-004 export | Implemented | User-selected local JSON file, only versions, observation time, error and inventory counts. |
 | STO-001–003 | Implemented | Drive counters plus `MSFT_Volume`, cancellable read-only folder analysis, and confirmed reversible user-Temp cleanup to Recycle Bin (`SHFileOperation` `FOF_ALLOWUNDO`, unit-tested). |
 | NET-001–003 | Implemented | Adapter readings, DNS lookup or single ICMP ping (5s bound), and opt-in bounded local private `/24` discovery (8s bound, cancellable). No automatic probes. |
-| GAME-001–003 | Implemented for playtime & profiles | Up to 32 executable identities by filename and hashed path, consecutive playtime accounting, and optional per-game Windows power plan apply/restore on exit. No FPS provider. |
+| GAME-001–003 | Implemented for playtime & profiles | Steam and Epic manifests, Xbox game configs, Riot, HoYoPlay, EA, GOG and Ubisoft default folders and standalone Unity/Unreal games under Games or Gamer. Bounded, cancellable fixed-disk scans skip reparse points, offline files and known helpers. Ranking is heuristic and may miss games or alternate launch modes. Up to 32 executable identities by filename and hashed path, consecutive playtime accounting, and optional per-game Windows power plan apply/restore on exit. No FPS provider. |
 | AUTO-001–004 | Implemented | Opt-in local alerts and safe power/brightness actions, power conditions, cooldown, loop guard, per-session status and persistent `AppLog` entries. No arbitrary shell commands. |
 
 For a partial milestone, add a per-requirement status row here with ID, status, actual evidence and remaining work; do not duplicate the requirement text.
@@ -495,3 +495,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.12.2 | 2026-12-17 | Replace overflow-tray numeric boxes with a native transparent Windows 11 taskbar battery strip (`TaskbarBatteryStrip`: Keyboard/Mouse/Headset Fluent icons + `%`, Windows 11 green charging battery+bolt, grayed-out `zZz` asleep state, auto-hide in fullscreen), and fix `AlertRules.ActionRunner` `[JsonIgnore]` so Gaming and Automation save reliably. |
 | 0.12.3 | 2026-12-17 | Apply BatteryHub (`Wireless-Device-Battery-Monitor`) architecture: parent `TaskbarBatteryStrip` directly to `Shell_TrayWnd` as `WS_CHILD \| WS_CLIPSIBLINGS` + `WS_EX_LAYERED` (native taskbar Z-order, Explorer restart recovery, `StepPastOtherWidgets`, `RecoverHorizontalWidgetX`, DWM accented-taskbar luminance check), fix RongYuan `0xF7` byte offsets (`[2]=kb%`, `[3]=ms%`, `[4]=kb offline`, `[5]=ms offline`, feature-only open, 3x retry), and add checksummed Akko/Yinchen `0x1A` query + `HidD_FlushQueue`. |
 | 0.12.4 | 2026-12-19 | SET-001, AUTO-001, NFR-006 and M5. Give desktop smoke and managed tests separate temporary SQLite and log files. Default the installer version to Directory.Build.props. Release, six native tests, managed checks, 11-page smoke, ABI failures and lint passed. |
+| 0.13.0 | 2026-12-19 | GAME-001. Add bounded local library scanning, secondary Steam library artwork and executable selection for playtime. Managed checks passed with Steam, Epic, Xbox, Riot, folder, helper, duplicate and cancellation fixtures. A read-only scan found eight games and two cached headers on one PC. Launch tracking for individual titles remains untested. |

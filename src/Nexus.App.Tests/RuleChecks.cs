@@ -7,6 +7,7 @@ public static class RuleChecks
 {
     public static void Run()
     {
+        GameScannerChecks.Run();
         if (TrackedGame.ValidDuration(-1) || TrackedGame.ValidDuration(long.MaxValue) ||
             !TrackedGame.ValidDuration(0)) throw new Exception("Invalid duration validation.");
 
