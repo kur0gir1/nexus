@@ -1,6 +1,6 @@
 # NEXUS Windows Test Record
 
-Last updated: 2026-12-17
+Last updated 2026-12-19
 
 ## Environment
 
@@ -33,7 +33,7 @@ Executed from repository root on 2026-12-17:
 
 - **GPU temperatures:** Supported on NVIDIA GPUs via dynamic `nvml.dll` (`DXGI / PDH / NVML`); unavailable on Intel/AMD or systems without NVML (ADR-012).
 - **Display mode switching (`DSP-002`) & brightness (`DSP-003`):** Implemented with `CDS_TEST`, 15-second auto-rollback, WMI internal brightness, and DDC/CI external monitor brightness; external monitor DDC/CI and live mode-switch rollback still need physical validation on external displays.
-- **Audio EQ (`AUD-002`):** Local per-endpoint preset definitions only; system-wide Windows COM APO audio processing (`AUD-003`) is deferred pending driver/signing feasibility (`OPEN-005`).
+- **Audio EQ (`AUD-002`):** The preset editor supports an optional Equalizer APO integration. Config generation was tested. Actual audio processing, endpoint assignment and clipping behavior still need validation.
 - **Gaming (`GAME-001–003`):** Tracks playtime and applies/restores optional Windows power plan profiles on launch/exit; no FPS/frame-time provider.
 - **Automation (`AUTO-001–004`):** Opt-in local notifications and safe power/brightness actions with loop guards and persistent logging; no arbitrary shell commands.
 - **Android companion (`DEV-010`):** Separate future project per `specs.md`.
@@ -49,3 +49,9 @@ Executed from repository root on 2026-12-17:
 - **Live Bluetooth hardware:** Validate enumeration, actual battery percentage, disconnect/reconnect transitions, and timestamped stale states with a connected supported peripheral (e.g., Nothing earbuds).
 - **Live controls and opt-ins:** Validate confirmed power-plan and audio volume/mute changes, multi-display output, read-only folder analysis on real directories, tray background sampling (15 s), and launch-at-login opt-in/opt-out.
 - **Distribution release gate:** Clean Windows 11 x64 account install, cross-version upgrade, rollback, offline run, uninstall, dependency license audit, and code signing.
+
+## 2026-12-19 test isolation
+
+Release 0.12.4 on Windows build 26300 passed locked restore and build with zero warnings and errors, all six Rust tests, all managed checks, all 11 pages, resize, shutdown and both engine failure fixtures. Rust formatting and Clippy with warnings denied passed. The shell was elevated. Live Akko keyboard and mouse reports both returned 69%. These are USB receiver readings.
+
+The first isolation check exposed seven synthetic automation events in the normal app log. The test used a counter in place of system changes. After removing the exact test suffix and isolating both hosts, SHA-256 digests of the regular database and log were identical before and after the entire suite. No test profile directories remained.

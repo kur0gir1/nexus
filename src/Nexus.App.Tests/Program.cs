@@ -2,6 +2,9 @@ using Nexus.App.Services;
 using Nexus.App.Tests;
 using Microsoft.UI.Xaml;
 
+if (!Path.GetFileName(Path.GetDirectoryName(AppLog.Current.FilePath))!.StartsWith("nexus-smoke-", StringComparison.Ordinal))
+    throw new InvalidOperationException("Tests require an isolated data directory.");
+
 EngineChecks.Run();
 Console.WriteLine("PASS engine lifecycle and sampling");
 var folder = Directory.CreateTempSubdirectory("nexus-checks-");
@@ -32,5 +35,8 @@ Console.WriteLine("PASS hardware controls");
 await StorageChecks.RunAsync();
 Console.WriteLine("PASS storage analysis");
 RuleChecks.Run();
+await AppLog.Current.FlushAsync();
+if (!(await AppLog.Current.ReadAllAsync()).Contains("example.exe stopped"))
+    throw new Exception("The rule fixture did not reach its private log.");
 Console.WriteLine("PASS game and automation rules");
 await DashboardChecks.RunAsync();

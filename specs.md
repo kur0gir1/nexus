@@ -4,8 +4,8 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.12.3 |
-| Last updated | 2026-12-17 |
+| Specification version | 0.12.4 |
+| Last updated | 2026-12-19 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
 | Target platform | Windows 11, x64 |
@@ -433,11 +433,11 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | M4 | In progress | `AUD-002/003` (live system-wide Windows Audio Enhancement via Equalizer APO backend, `.peace` preset import, built-in FxSound-style profiles, auto-preamp anti-clipping, bypass & config backup/restore), `GAME-001/002/003` (automatic read-only Steam/Epic/Xbox/Riot game discovery + playtime + on-launch power profile apply & exit restore; no FPS overlay), `AUTO-001–004` (opt-in local alerts + safe power/brightness actions with loop/conflict guards and persistent logging). |
 | M5 | In progress | Unsigned per-user ZIP (`scripts/package.ps1`) and Inno Setup 6 `.exe` wizard (`scripts/installer.ps1` with `-OutputDir` / `-PromptOutputDir` -> `NEXUS-Setup-win-x64.exe`, customizable install directory, Start Menu shortcut, Windows Settings Uninstall, preserves `%LOCALAPPDATA%\Nexus`), plus opt-in Settings update checker with SHA-256 verification (`UpdateService`) and GitHub Actions Release workflow. Clean-machine, cross-version, license audit and signing remain. |
 | ARCH-001 | Implemented | ABI v1, managed wrapper, lifecycle tests and caller-owned UTF-8 buffer. Cargo check with tests compiled. Lifecycle, missing DLL and incompatible ABI checks passed. |
-| SET-001 | Implemented | Theme, refresh rate and SQLite v1. Release build passed. Runtime and restart checks pending. |
+| SET-001 | Implemented | Theme, refresh rate and SQLite v1. SQLite migration, concurrent writes and reopen tests passed. Light theme persisted through a normal restart on the December 17 build. |
 | PERF-001, OVR-001/003 | Implemented | GetSystemTimes deltas, GlobalMemoryStatusEx and GetTickCount64. Shared samples with local time and gaps. Release build passed, comparison pending. |
 | OVR-004, NET-001/002, PWR-001, STO-001, PERF-004 | In progress | Rust reports battery, AC, volumes, interface counters, addresses and up to 4096 processes ordered by memory. Overview shows the most active adapter and GPU. Provider checks pending. |
 | DEV-001–004, DEV-007, OVR-002 | Implemented | Paired Classic and LE endpoints grouped by container. Windows battery property or GATT 180F/2A19 with access checks. Label components only with descriptor evidence. Battery and reconnect tests pending. |
-| DEV-005/006, SET-004 | Implemented in Devices | devices.v1 holds up to 1024 samples. Save changes or hourly, retain 1/7/30 days (default 7), clear with confirmation. Optional alerts re-arm after five percentage points of recovery and 30 minutes. Diagnostic export pending. |
+| DEV-005/006, SET-004 | Implemented | devices.v1 holds up to 1024 samples. Save changes or hourly, retain 1/7/30 days (default 7), clear with confirmation. Optional alerts re-arm after five percentage points of recovery and 30 minutes. Diagnostic export is available in Settings. |
 | DEV-008 | Implemented | Isolated `UsbHidProvider` runs alongside `BluetoothProvider` in `DevicesViewModel`. Verified unit tests and live reads on Akko 2.4G Wireless Keyboard (`69%`) and Mouse (`81%`); non-battery wireless receivers show `Battery reporting unsupported`. |
 | DSP-001 | Implemented | Active display paths and driver modes via user32, integer Hz. Multi-display checks pending. |
 | DSP-002 | Implemented | `ChangeDisplaySettingsEx` `CDS_TEST` pre-check, temporary apply (no registry write), and 15-second auto-rollback confirmation dialog (`DisplayView`). Live mode-switch hardware test pending. |
@@ -494,3 +494,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.12.1 | 2026-12-17 | Upgrade in-app updater to stream live download progress in Settings, run Inno Setup silently in place (`/SILENT /CLOSEAPPLICATIONS /DIR=... /update=1`) without wizard prompts, and auto-relaunch NEXUS after updating. |
 | 0.12.2 | 2026-12-17 | Replace overflow-tray numeric boxes with a native transparent Windows 11 taskbar battery strip (`TaskbarBatteryStrip`: Keyboard/Mouse/Headset Fluent icons + `%`, Windows 11 green charging battery+bolt, grayed-out `zZz` asleep state, auto-hide in fullscreen), and fix `AlertRules.ActionRunner` `[JsonIgnore]` so Gaming and Automation save reliably. |
 | 0.12.3 | 2026-12-17 | Apply BatteryHub (`Wireless-Device-Battery-Monitor`) architecture: parent `TaskbarBatteryStrip` directly to `Shell_TrayWnd` as `WS_CHILD \| WS_CLIPSIBLINGS` + `WS_EX_LAYERED` (native taskbar Z-order, Explorer restart recovery, `StepPastOtherWidgets`, `RecoverHorizontalWidgetX`, DWM accented-taskbar luminance check), fix RongYuan `0xF7` byte offsets (`[2]=kb%`, `[3]=ms%`, `[4]=kb offline`, `[5]=ms offline`, feature-only open, 3x retry), and add checksummed Akko/Yinchen `0x1A` query + `HidD_FlushQueue`. |
+| 0.12.4 | 2026-12-19 | SET-001, AUTO-001, NFR-006 and M5. Give desktop smoke and managed tests separate temporary SQLite and log files. Default the installer version to Directory.Build.props. Release, six native tests, managed checks, 11-page smoke, ABI failures and lint passed. |

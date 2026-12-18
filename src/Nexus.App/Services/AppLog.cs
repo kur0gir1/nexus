@@ -4,8 +4,7 @@ namespace Nexus.App.Services;
 
 public sealed class AppLog(string path)
 {
-    public static AppLog Current { get; } = new(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nexus", "nexus.log"));
+    public static AppLog Current { get; } = new(Path.Combine(AppData.Root, "nexus.log"));
 
     private readonly SemaphoreSlim gate = new(1);
     private Task pending = Task.CompletedTask;

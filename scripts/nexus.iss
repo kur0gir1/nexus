@@ -8,7 +8,7 @@
   #define OutputDir "..\artifacts\installer"
 #endif
 #ifndef AppVersion
-  #define AppVersion "0.12.3"
+  #error Pass the application version from Directory.Build.props via scripts/installer.ps1
 #endif
 
 [Setup]

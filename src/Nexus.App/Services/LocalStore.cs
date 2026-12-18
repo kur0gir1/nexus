@@ -4,8 +4,7 @@ namespace Nexus.App.Services;
 
 public sealed class LocalStore(string path)
 {
-    public static LocalStore Current { get; } = new(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nexus", "nexus.db"));
+    public static LocalStore Current { get; } = new(Path.Combine(AppData.Root, "nexus.db"));
     private readonly SemaphoreSlim gate = new(1);
     private bool ready;
 

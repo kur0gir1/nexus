@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <RuntimeHostConfigurationOption Include="Nexus.IsolatedData" Value="true" />
     <ProjectReference Include="../Nexus.App/Nexus.App.csproj" />
   </ItemGroup>
 </Project>

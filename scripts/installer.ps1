@@ -1,7 +1,7 @@
 #requires -Version 7.2
 [CmdletBinding()]
 param(
-    [string]$Version = '0.12.3',
+    [string]$Version = '',
     [string]$OutputDir = '',
     [switch]$PromptOutputDir
 )
@@ -11,6 +11,11 @@ $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'Build the NEXUS Windows installer on Windows.' }
 
 $repo = Split-Path -Parent $PSScriptRoot
+if ([string]::IsNullOrWhiteSpace($Version)) {
+    $props = [xml](Get-Content -LiteralPath (Join-Path $repo 'Directory.Build.props') -Raw)
+    $Version = $props.Project.PropertyGroup.Version
+    if (!$Version) { throw 'Directory.Build.props must declare the application version.' }
+}
 $iscc = (Get-Command iscc -ErrorAction SilentlyContinue)?.Source
 if (!$iscc) {
     $candidates = @(
