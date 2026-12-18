@@ -90,7 +90,7 @@ public static class DeviceChecks
             "Unplugging the charging cable restores normal sleep reporting");
         var ordered = TaskbarBatteryStrip.SelectDisplayDevices([asleepDev, chargingDev]);
         Check(ordered.Length == 2 && ordered[0].Kind == "Keyboard" && ordered[1].Kind == "Mouse", "Keyboard before Mouse on taskbar strip");
-        Check(TaskbarBatteryStrip.GlyphForKind("Keyboard") == "\uE765" && TaskbarBatteryStrip.GlyphForKind("Mouse") == "\uE962", "Fluent icons for Keyboard and Mouse");
+        StripChecks.Run();
         Check(TaskbarBatteryStrip.RecoverHorizontalWidgetX(-61, 59, 1707, 220, 1400, 2) == 1400, "recover keeps last valid X");
         Check(TaskbarBatteryStrip.RecoverHorizontalWidgetX(-61, 59, 1707, 220, -1, 2) == 1426, "recover estimates tray-left on startup");
         Check(TaskbarBatteryStrip.RecoverHorizontalWidgetX(1240, 80, 1707, 220, 900, 2) == 1240, "recover leaves healthy X untouched");

@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.12.5 |
+| Specification version | 0.12.6 |
 | Last updated | 2026-12-19 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -496,3 +496,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.12.3 | 2026-12-17 | Apply BatteryHub (`Wireless-Device-Battery-Monitor`) architecture: parent `TaskbarBatteryStrip` directly to `Shell_TrayWnd` as `WS_CHILD \| WS_CLIPSIBLINGS` + `WS_EX_LAYERED` (native taskbar Z-order, Explorer restart recovery, `StepPastOtherWidgets`, `RecoverHorizontalWidgetX`, DWM accented-taskbar luminance check), fix RongYuan `0xF7` byte offsets (`[2]=kb%`, `[3]=ms%`, `[4]=kb offline`, `[5]=ms offline`, feature-only open, 3x retry), and add checksummed Akko/Yinchen `0x1A` query + `HidD_FlushQueue`. |
 | 0.12.4 | 2026-12-19 | SET-001, AUTO-001, NFR-006 and M5. Give desktop smoke and managed tests separate temporary SQLite and log files. Default the installer version to Directory.Build.props. Release, six native tests, managed checks, 11-page smoke, ABI failures and lint passed. |
 | 0.12.5 | 2026-12-19 | DEV-008, SET-002. Reconcile a single Akko 38EE:000B charging or full mouse and sleeping 38EE:000C receiver under the receiver ID before history, alerts and display. Keep ambiguous pairs and two active devices separate. Release build and managed checks passed. Live USB showed one mouse charging at 79% and keyboard at 69%. |
+| 0.12.6 | 2026-12-19 | SET-002. Replace taskbar keyboard and mouse font glyphs with compact outlined vectors. Use one green bolt during charging, a muted zZz for sleep and digit-aware widths. Native buffer checks passed at 100%, 125%, 150% and 200% in both themes. |

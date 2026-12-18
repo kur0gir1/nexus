@@ -7,7 +7,7 @@ namespace Nexus.App.Services;
 /// <summary>
 /// Native Windows 11 taskbar strip docked as a layered child window (WS_CHILD | WS_EX_LAYERED)
 /// of Shell_TrayWnd left of TrayNotifyWnd, inspired by Wireless-Device-Battery-Monitor (BatteryHub).
-/// Shows wireless Keyboard/Mouse/Headset glyphs, battery %, Windows 11 green+bolt charging state,
+/// Shows wireless Keyboard/Mouse/Headset glyphs, battery %, Windows 11 green charging bolt,
 /// and grayed-out zZz asleep state without ever floating over fullscreen apps or menus.
 /// </summary>
 public sealed class TaskbarBatteryStrip : IDisposable
@@ -82,14 +82,6 @@ public sealed class TaskbarBatteryStrip : IDisposable
             .ThenBy(d => d.Name)
             .Take(4)
             .ToArray();
-
-    public static string GlyphForKind(string kind) => kind.ToLowerInvariant() switch
-    {
-        "keyboard" => "\uE765", // Segoe Fluent Icons: KeyboardClassic
-        "mouse" => "\uE962",    // Segoe Fluent Icons: Mouse
-        "headset" => "\uE7F6",  // Segoe Fluent Icons: Headphone
-        _ => "\uE702"           // Devices
-    };
 
     /// <summary>
     /// Recovers horizontal widget placement when custom taskbars report broken tray geometry
@@ -194,11 +186,6 @@ public sealed class TaskbarBatteryStrip : IDisposable
 
     private bool CreateStripWindow(nint bar)
     {
-        if (gdiplusToken == 0)
-        {
-            var input = new GdiplusStartupInput { Version = 1 };
-            GdiplusStartup(out gdiplusToken, ref input, 0);
-        }
         nint hInst = GetModuleHandleW(null);
         if (!classRegistered)
         {
@@ -322,8 +309,32 @@ public sealed class TaskbarBatteryStrip : IDisposable
 
     private void PaintSurface(int barHeight, float scale, bool lightTaskbar)
     {
+        RenderSurface(devices, barHeight, scale, lightTaskbar, hovered, (screenDc, memDc, _, width, height) =>
+        {
+            var size = new Size { W = width, H = height };
+            var ptSrc = new Point { X = 0, Y = 0 };
+            var blend = new BlendFunction { BlendOp = 0, BlendFlags = 0, SourceConstantAlpha = 255, AlphaFormat = 1 };
+            // Pass IntPtr.Zero for pptDst on WS_CHILD layered windows; SetWindowPos places it in client coords.
+            if (UpdateLayeredWindow(hwnd, screenDc, IntPtr.Zero, ref size, memDc, ref ptSrc, 0, ref blend, UlwAlpha))
+            {
+                paintedW = width;
+                paintedH = height;
+                painted = true;
+            }
+        });
+    }
+
+    // The callback borrows the device contexts and premultiplied BGRA buffer for this call only.
+    internal static void RenderSurface(Peripheral[] devices, int barHeight, float scale, bool lightTaskbar,
+        bool hovered, Action<nint, nint, nint, int, int> present)
+    {
+        if (gdiplusToken == 0)
+        {
+            var input = new GdiplusStartupInput { Version = 1 };
+            if (GdiplusStartup(out gdiplusToken, ref input, 0) != 0) return;
+        }
         int paddingX = (int)Math.Round(8 * scale);
-        int itemGap = (int)Math.Round(14 * scale);
+        int itemGap = (int)Math.Round(16 * scale);
         int[] widths = devices.Select(d => ItemWidthPx(d, scale)).ToArray();
         int width = Math.Max((int)Math.Round(48 * scale), paddingX * 2 + widths.Sum() + Math.Max(0, widths.Length - 1) * itemGap);
         int height = Math.Max(28, barHeight);
@@ -333,7 +344,7 @@ public sealed class TaskbarBatteryStrip : IDisposable
         if (screenDc == 0) return;
         nint memDc = CreateCompatibleDC(screenDc);
         if (memDc == 0) { ReleaseDC(0, screenDc); return; }
-        nint dib = CreateDIBSection(memDc, ref bmi, 0, out _, 0, 0);
+        nint dib = CreateDIBSection(memDc, ref bmi, 0, out nint bits, 0, 0);
         if (dib == 0) { DeleteDC(memDc); ReleaseDC(0, screenDc); return; }
         nint oldBmp = SelectObject(memDc, dib);
         try
@@ -343,7 +354,8 @@ public sealed class TaskbarBatteryStrip : IDisposable
                 try
                 {
                     GdipSetSmoothingMode(g, 4); // AntiAlias
-                    GdipSetTextRenderingHint(g, 4); // AntiAliasGridFit
+                    GdipSetPixelOffsetMode(g, 4); // Half-pixel centers align strokes to pixel edges
+                    GdipSetTextRenderingHint(g, 3); // AntiAliasGridFit
                     // Alpha=1/255 nearly-transparent clear so hover and clicks hit reliably across the full strip.
                     GdipGraphicsClear(g, 0x01000000u);
 
@@ -356,10 +368,8 @@ public sealed class TaskbarBatteryStrip : IDisposable
 
                     uint normalFg = lightTaskbar ? 0xFF1A1A1Au : 0xFFF3F3F3u;
                     uint asleepFg = lightTaskbar ? 0x8C525252u : 0x8C9CA3AFu;
-                    uint chargingGreen = lightTaskbar ? 0xFF16A34Au : 0xFF86EFACu;
+                    uint chargingGreen = lightTaskbar ? 0xFF087B37u : 0xFF86EFACu;
                     uint lowRed = lightTaskbar ? 0xFFC42B1Cu : 0xFFF87171u;
-                    uint outlineDark = lightTaskbar ? 0xFFF3F3F3u : 0xFF181818u;
-                    uint boltCore = lightTaskbar ? 0xFF1A1A1Au : 0xFFFFFFFFu;
 
                     GdipCreateFontFamilyFromName("Segoe Fluent Icons", 0, out nint iconFam);
                     if (iconFam == 0) GdipCreateFontFamilyFromName("Segoe MDL2 Assets", 0, out iconFam);
@@ -370,7 +380,7 @@ public sealed class TaskbarBatteryStrip : IDisposable
                     GdipCreateFont(textFam, 12.5f * scale, 0, 2, out nint textFont);
                     GdipCreateFont(textFam, 8.5f * scale, 1 /* Bold */, 2, out nint zSmallFont);
                     GdipCreateFont(textFam, 10.5f * scale, 1 /* Bold */, 2, out nint zBigFont);
-                    GdipCreateStringFormat(0, 0, out nint fmt);
+                    GdipCreateStringFormat(0x1000 /* NoWrap */, 0, out nint fmt);
                     GdipSetStringFormatLineAlign(fmt, 1); // Center vertically
 
                     try
@@ -384,24 +394,23 @@ public sealed class TaskbarBatteryStrip : IDisposable
                             bool charging = !asleep && dev.Levels.Any(l => l.Charging);
                             uint fg = asleep ? asleepFg : (!charging && pct <= 20 ? lowRed : normalFg);
 
-                            DrawText(g, GlyphForKind(dev.Kind), iconFont, fg, slotX, 0, 22 * scale, height, fmt);
+                            DrawDevice(g, dev.Kind, fg, slotX, height, scale, iconFont, fmt);
+                            float statusX = slotX + MathF.Round((IconWidth(dev.Kind) + 5) * scale);
 
                             if (asleep)
                             {
-                                DrawText(g, "z", zSmallFont, asleepFg, slotX + 20 * scale, 2 * scale, 12 * scale, height * 0.65f, fmt);
-                                DrawText(g, "Z", zBigFont, asleepFg, slotX + 27 * scale, -1 * scale, 14 * scale, height * 0.65f, fmt);
-                                DrawText(g, "z", zSmallFont, asleepFg, slotX + 36 * scale, 4 * scale, 12 * scale, height * 0.65f, fmt);
-                            }
-                            else if (charging)
-                            {
-                                float bx = slotX + 21 * scale;
-                                float by = (height - 11 * scale) / 2f;
-                                DrawChargingBattery(g, bx, by, 19 * scale, 11 * scale, pct, normalFg, chargingGreen, outlineDark, boltCore, scale);
-                                DrawText(g, $"{pct}%", textFont, normalFg, bx + 22 * scale, 0, 38 * scale, height, fmt);
+                                DrawText(g, "z", zSmallFont, asleepFg, statusX - scale, 3 * scale, 12 * scale, height * 0.65f, fmt);
+                                DrawText(g, "Z", zBigFont, asleepFg, statusX + 5 * scale, 0, 14 * scale, height * 0.65f, fmt);
+                                DrawText(g, "z", zSmallFont, asleepFg, statusX + 12 * scale, 3 * scale, 12 * scale, height * 0.65f, fmt);
                             }
                             else
                             {
-                                DrawText(g, $"{pct}%", textFont, fg, slotX + 21 * scale, 0, 40 * scale, height, fmt);
+                                if (charging)
+                                {
+                                    DrawChargingBolt(g, statusX, height / 2f, chargingGreen, scale);
+                                    statusX += 12 * scale;
+                                }
+                                DrawText(g, $"{pct}%", textFont, fg, statusX - 2 * scale, 0, 44 * scale, height, fmt);
                             }
                             slotX += widths[i] + itemGap;
                         }
@@ -420,16 +429,7 @@ public sealed class TaskbarBatteryStrip : IDisposable
                 finally { GdipDeleteGraphics(g); }
             }
 
-            var size = new Size { W = width, H = height };
-            var ptSrc = new Point { X = 0, Y = 0 };
-            var blend = new BlendFunction { BlendOp = 0, BlendFlags = 0, SourceConstantAlpha = 255, AlphaFormat = 1 };
-            // Pass IntPtr.Zero for pptDst on WS_CHILD layered windows; SetWindowPos places it in client coords.
-            if (UpdateLayeredWindow(hwnd, screenDc, IntPtr.Zero, ref size, memDc, ref ptSrc, 0, ref blend, UlwAlpha))
-            {
-                paintedW = width;
-                paintedH = height;
-                painted = true;
-            }
+            present(screenDc, memDc, bits, width, height);
         }
         finally
         {
@@ -440,44 +440,73 @@ public sealed class TaskbarBatteryStrip : IDisposable
         }
     }
 
-    private static int ItemWidthPx(Peripheral dev, float scale)
+    // Device silhouettes use physical pixel edges at 100%, scaled once for the taskbar DPI.
+    private static int IconWidth(string kind) =>
+        kind.Equals("Mouse", StringComparison.OrdinalIgnoreCase) ? 11 : 16;
+
+    private static void DrawDevice(nint g, string kind, uint fg, float x, int height, float scale,
+        nint fallbackFont, nint fmt)
     {
-        if (dev.State == BatteryState.Asleep) return (int)Math.Round(50 * scale);
-        bool charging = dev.Levels.Any(l => l.Charging);
-        int pct = dev.Levels.Length > 0 ? dev.Levels.Min(l => l.Percent) : 0;
-        int textBase = pct >= 100 ? 40 : 34;
-        return (int)Math.Round((charging ? 44 + textBase : 22 + textBase) * scale);
+        float pen = 1.15f * scale;
+        float inset = pen / 2;
+        float width = MathF.Round(IconWidth(kind) * scale);
+        if (kind.Equals("Keyboard", StringComparison.OrdinalIgnoreCase))
+        {
+            float h = MathF.Round(11 * scale);
+            float y = MathF.Floor((height - h) / 2);
+            StrokeRoundedRect(g, x + inset, y + inset, width - pen, h - pen, 1.35f * scale, fg, pen);
+            for (int row = 0; row < 2; row++)
+            {
+                for (int key = 0; key < 5; key++)
+                {
+                    float cx = x + width / 2 + (key - 2) * 2.45f * scale;
+                    float cy = y + (3.15f + row * 2.25f) * scale;
+                    FillRoundedRect(g, cx - .68f * scale, cy - .56f * scale, 1.36f * scale, 1.12f * scale, .26f * scale, fg);
+                }
+            }
+            FillRoundedRect(g, x + width / 2 - 3.6f * scale, y + h - 3.5f * scale,
+                7.2f * scale, 1.1f * scale, .45f * scale, fg);
+        }
+        else if (kind.Equals("Mouse", StringComparison.OrdinalIgnoreCase))
+        {
+            float h = MathF.Round(16 * scale);
+            float y = MathF.Floor((height - h) / 2);
+            StrokeRoundedRect(g, x + inset, y + inset, width - pen, h - pen, 4.55f * scale, fg, pen);
+            FillRoundedRect(g, x + (width - pen) / 2, y + inset, pen, 6.3f * scale, inset, fg);
+        }
+        else
+        {
+            var glyph = kind.ToLowerInvariant() switch
+            {
+                "headset" or "headphones" or "earbuds" => "\uE7F6",
+                _ => "\uE702"
+            };
+            DrawText(g, glyph, fallbackFont, fg, x - 2 * scale, 0, 22 * scale, height, fmt);
+        }
     }
 
-    private static void DrawChargingBattery(nint g, float x, float y, float w, float h, int pct,
-        uint borderColor, uint fillGreen, uint darkOutline, uint boltCore, float scale)
+    private static int ItemWidthPx(Peripheral dev, float scale)
     {
-        float bodyW = w - 2.5f * scale;
-        float fillW = Math.Max(2 * scale, (bodyW - 3.2f * scale) * Math.Clamp(pct, 15, 100) / 100f);
-        FillRoundedRect(g, x + 1.6f * scale, y + 1.6f * scale, fillW, h - 3.2f * scale, 1.4f * scale, fillGreen);
-        StrokeRoundedRect(g, x, y, bodyW, h, 2.2f * scale, borderColor, 1.5f * scale);
-        FillRoundedRect(g, x + bodyW + 0.6f * scale, y + h * 0.27f, 2f * scale, h * 0.46f, 0.8f * scale, borderColor);
-
-        float cx = x + bodyW * 0.50f;
-        float cy = y + h * 0.48f;
-        var bolt = new PointF[]
+        int stateWidth;
+        if (dev.State == BatteryState.Asleep) stateWidth = 20;
+        else
         {
-            new(cx + 1.3f * scale, cy - 5.4f * scale),
-            new(cx - 2.7f * scale, cy + 0.3f * scale),
-            new(cx + 0.2f * scale, cy + 0.3f * scale),
-            new(cx - 1.3f * scale, cy + 5.4f * scale),
-            new(cx + 2.7f * scale, cy - 0.3f * scale),
-            new(cx - 0.2f * scale, cy - 0.3f * scale)
-        };
-        if (GdipCreatePen1(darkOutline, 2.5f * scale, 2, out nint outlinePen) == 0 && outlinePen != 0)
-        {
-            GdipDrawPolygon(g, outlinePen, bolt, bolt.Length);
-            GdipDeletePen(outlinePen);
+            int percent = dev.Levels.Min(l => l.Percent);
+            stateWidth = percent == 100 ? 32 : percent < 10 ? 18 : 25;
+            if (dev.Levels.Any(l => l.Charging)) stateWidth += 12;
         }
-        if (GdipCreateSolidFill(boltCore, out nint coreBrush) == 0 && coreBrush != 0)
+        return (int)Math.Round((IconWidth(dev.Kind) + 5 + stateWidth) * scale);
+    }
+
+    private static void DrawChargingBolt(nint g, float x, float cy, uint color, float scale)
+    {
+        PointF Point(float dx, float dy) => new(x + dx * scale, cy + dy * scale);
+        PointF[] bolt = [Point(6, -7), Point(0, 1), Point(3.5f, 1),
+                         Point(2, 7), Point(8, -1), Point(4.5f, -1)];
+        if (GdipCreateSolidFill(color, out nint brush) == 0 && brush != 0)
         {
-            GdipFillPolygon(g, coreBrush, bolt, bolt.Length, 0);
-            GdipDeleteBrush(coreBrush);
+            GdipFillPolygon(g, brush, bolt, bolt.Length, 0);
+            GdipDeleteBrush(brush);
         }
     }
 
@@ -698,6 +727,7 @@ public sealed class TaskbarBatteryStrip : IDisposable
     [DllImport("gdiplus.dll")] private static extern int GdipCreateFromHDC(nint hdc, out nint graphics);
     [DllImport("gdiplus.dll")] private static extern int GdipDeleteGraphics(nint graphics);
     [DllImport("gdiplus.dll")] private static extern int GdipSetSmoothingMode(nint graphics, int mode);
+    [DllImport("gdiplus.dll")] private static extern int GdipSetPixelOffsetMode(nint graphics, int mode);
     [DllImport("gdiplus.dll")] private static extern int GdipSetTextRenderingHint(nint graphics, int hint);
     [DllImport("gdiplus.dll")] private static extern int GdipGraphicsClear(nint graphics, uint color);
     [DllImport("gdiplus.dll", CharSet = CharSet.Unicode)] private static extern int GdipCreateFontFamilyFromName(string name, nint col, out nint fam);
@@ -719,5 +749,4 @@ public sealed class TaskbarBatteryStrip : IDisposable
     [DllImport("gdiplus.dll")] private static extern int GdipFillPath(nint g, nint brush, nint path);
     [DllImport("gdiplus.dll")] private static extern int GdipDrawPath(nint g, nint pen, nint path);
     [DllImport("gdiplus.dll")] private static extern int GdipFillPolygon(nint g, nint brush, PointF[] pts, int count, int mode);
-    [DllImport("gdiplus.dll")] private static extern int GdipDrawPolygon(nint g, nint pen, PointF[] pts, int count);
 }
