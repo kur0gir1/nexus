@@ -23,6 +23,8 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBar);
+        var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "Nexus.ico");
+        if (File.Exists(icon)) AppWindow.SetIcon(icon);
         ApplyTheme(ElementTheme.Default);
         uiSettings.ColorValuesChanged += (_, _) =>
         {

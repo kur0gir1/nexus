@@ -335,6 +335,7 @@ Store configuration and history in the proper per-user application data location
 ## 6. Interface and interaction
 
 - Native Windows 11 Fluent Design, WinUI controls, Mica where supported (solid-color fallback), Segoe UI Variable/system typography.
+- Use the folded N from `src/Nexus.App/Assets/Nexus.svg` for the title bar, taskbar, Alt+Tab, tray, executable, shortcuts and setup/uninstaller. Keep the 128 px PNG and Windows ICO (16, 20, 24, 32, 40, 48, 64, 128 and 256 px) in source control. Regenerate them with `scripts/icons.cjs` after artwork changes. Normal builds do not require Node.js.
 - Support system, light and dark themes; respect high contrast, text scaling and reduced-motion preferences.
 - Navigation: Overview, Performance, Power, Devices, Audio, Display, Network, Gaming, Storage, Automation, Settings.
 - Expose only implemented destinations as actionable. Roadmap pages, if shown, must be clearly disabled or marked planned; no fake buttons or placeholder metrics in release builds.
