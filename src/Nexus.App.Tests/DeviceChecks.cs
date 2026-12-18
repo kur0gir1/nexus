@@ -73,6 +73,21 @@ public static class DeviceChecks
         var chargingDev = new Peripheral("hid-2", "Akko KB", "Keyboard", "2.4 GHz USB", true, BatteryState.Available,
             [new("Battery", 81, now, "2.4 GHz HID", Charging: true)]);
         Check(TrayService.FormatDeviceTip(chargingDev).Contains("81% · Charging"), "Charging taskbar tooltip");
+        var cable = chargingDev with { Id = "hid-cable", Name = "Akko Gaming Mouse", Kind = "Mouse" };
+        var merged = UsbHidProvider.Reconcile([(0x38EE, 0x000B, cable), (0x38EE, 0x000C, asleepDev),
+            (0x3151, 0x5006, chargingDev)]).ToArray();
+        Check(merged.Length == 2 && merged.Single(d => d.Kind == "Mouse") is { Id: "hid-1",
+            Levels: [{ Charging: true, Percent: 81 }], State: BatteryState.Available },
+            "Charging cable replaces sleeping Akko receiver and retains its identity");
+        Check(UsbHidProvider.Reconcile([(0x38EE, 0x000B, cable), (0x38EE, 0x000C, asleepDev with
+            { Connected = true, State = BatteryState.Available, Levels = cable.Levels })]).Count() == 2,
+            "Two active mice are independent");
+        Check(UsbHidProvider.Reconcile([(0x38EE, 0x000B, cable), (0x38EE, 0x000C, asleepDev),
+            (0x38EE, 0x000C, asleepDev with { Id = "other" })]).Count() == 3, "Ambiguous pairs stay separate");
+        Check(UsbHidProvider.Reconcile([(0x38EE, 0x000B, cable), (0x1111, 0x000C, asleepDev)]).Count() == 2,
+            "Never group unrelated devices by name or kind");
+        Check(UsbHidProvider.Reconcile([(0x38EE, 0x000C, asleepDev)]).Single() == asleepDev,
+            "Unplugging the charging cable restores normal sleep reporting");
         var ordered = TaskbarBatteryStrip.SelectDisplayDevices([asleepDev, chargingDev]);
         Check(ordered.Length == 2 && ordered[0].Kind == "Keyboard" && ordered[1].Kind == "Mouse", "Keyboard before Mouse on taskbar strip");
         Check(TaskbarBatteryStrip.GlyphForKind("Keyboard") == "\uE765" && TaskbarBatteryStrip.GlyphForKind("Mouse") == "\uE962", "Fluent icons for Keyboard and Mouse");

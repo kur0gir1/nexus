@@ -55,7 +55,7 @@ public sealed class UsbHidProvider
     public Task<Peripheral[]> ReadAsync(CancellationToken token) => Task.Run(async () =>
     {
         var collections = Enumerate(token);
-        var devices = new List<Peripheral>();
+        var devices = new List<(ushort Vid, ushort Pid, Peripheral Device)>();
         foreach (var group in collections.GroupBy(c => DeviceKey(c.Vid, c.Pid, c.Serial)))
         {
             token.ThrowIfCancellationRequested();
@@ -68,10 +68,32 @@ public sealed class UsbHidProvider
                 ? $"USB Peripheral ({sample.Vid:X4}:{sample.Pid:X4})" : sample.Name;
             string kind = InferKind(name, items.Select(x => (x.Page, x.Usage)));
             string transport = IsWirelessProduct(name) || hasAdapter ? "2.4 GHz USB" : "USB HID";
-            devices.Add(await ReadDeviceAsync(group.Key, name, kind, transport, items, token));
+            var device = await ReadDeviceAsync(group.Key, name, kind, transport, items, token);
+            devices.Add((sample.Vid, sample.Pid, device));
         }
-        return devices.OrderByDescending(x => x.Connected).ThenBy(x => x.Name).ToArray();
+        return Reconcile(devices).OrderByDescending(x => x.Connected).ThenBy(x => x.Name).ToArray();
     }, token);
+
+    // Akko exposes separate serials for the wired mouse and its sleeping radio.
+    // Preserve the receiver ID so plugging in doesn't restart history or automation.
+    internal static IEnumerable<Peripheral> Reconcile(
+        IReadOnlyList<(ushort Vid, ushort Pid, Peripheral Device)> endpoints)
+    {
+        var akko = endpoints.Where(e => e.Vid == YinchenVendor && e.Device.Kind == "Mouse" &&
+            e.Device.Name.StartsWith("Akko ", StringComparison.OrdinalIgnoreCase)).ToArray();
+        var wired = akko.Where(e => e.Pid == 0x000B).Select(e => e.Device).ToArray();
+        var radios = akko.Where(e => e.Pid == 0x000C).Select(e => e.Device).ToArray();
+        if (wired is [var cable] && radios is [var radio] &&
+            radio.State == BatteryState.Asleep && cable.State == BatteryState.Available &&
+            cable.Connected == true && cable.Levels.Any(level => level.Charging || level.Percent == 100))
+        {
+            return endpoints.Where(e => e.Device.Id != cable.Id)
+                .Select(e => e.Device.Id == radio.Id
+                    ? cable with { Id = radio.Id, Name = radio.Name, Transport = "USB cable" }
+                    : e.Device);
+        }
+        return endpoints.Select(e => e.Device);
+    }
 
     private static List<Collection> Enumerate(CancellationToken token)
     {
