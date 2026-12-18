@@ -12,6 +12,8 @@ namespace Nexus.App.Services;
 public sealed class TrackedGame
 {
     public required string Name { get; init; }
+    public string? Title { get; init; }
+    public string? Source { get; init; }
     public required string Identity { get; init; }
     public long Milliseconds { get; set; }
     public string? PowerPlanId { get; set; }
@@ -106,13 +108,13 @@ public sealed partial class ActivityMonitor
         Changed?.Invoke();
     }
 
-    public string? Register(string path)
+    public string? Register(string path, string? title = null, string? source = null)
     {
         if (!Ready) return "Monitoring is unavailable.";
         if (Games.Count >= Limit) return $"Remove a game before adding more than {Limit}.";
         if (!Path.IsPathFullyQualified(path) || path.StartsWith(@"\\", StringComparison.Ordinal) || !string.Equals(Path.GetExtension(path), ".exe", StringComparison.OrdinalIgnoreCase))
             return "Choose a local executable file.";
-        var game = new TrackedGame { Name = Path.GetFileName(path), Identity = TrackedGame.Key(path) };
+        var game = new TrackedGame { Name = Path.GetFileName(path), Identity = TrackedGame.Key(path), Title = title, Source = source };
         if (Games.Any(g => g.Identity == game.Identity)) return "This game is already registered.";
         state.Games.Add(game);
         Save();

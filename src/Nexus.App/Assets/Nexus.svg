@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>NEXUS</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2=".8" y2="1">
+      <stop stop-color="#8364ff"/>
+      <stop offset=".48" stop-color="#4137e9"/>
+      <stop offset="1" stop-color="#171478"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".36"/>
+      <stop offset=".68" stop-color="#a0a5ff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#7896ff" stop-opacity=".48"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0" y1="1" x2=".65" y2=".06">
+      <stop stop-color="#9effff"/>
+      <stop offset=".39" stop-color="#30dcff"/>
+      <stop offset=".74" stop-color="#1593f6"/>
+      <stop offset="1" stop-color="#18208a"/>
+    </linearGradient>
+    <linearGradient id="silk" x1="0" y1="0" x2=".65" y2="1">
+      <stop stop-color="white"/>
+      <stop offset=".6" stop-color="#f6ffff"/>
+      <stop offset="1" stop-color="#baf5ff"/>
+    </linearGradient>
+    <path id="stem" d="M48 64 Q48 56 56 56 H89 L96 72 V171 Q96 177 91 181 L56 208 Q48 214 48 204Z" fill="url(#fold)"/>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#tile)"/>
+  <rect x="1.5" y="1.5" width="253" height="253" rx="54.5" fill="none" stroke="url(#rim)" stroke-width="3"/>
+  <use href="#stem"/>
+  <use href="#stem" transform="rotate(180 128 128)"/>
+  <path d="M48 64 Q48 56 56 56 H89 Q97 56 102 62 L208 192 Q208 200 200 200 H167 Q159 200 154 194Z" fill="url(#silk)"/>
+</svg>

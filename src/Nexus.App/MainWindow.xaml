@@ -3,7 +3,7 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="NEXUS">
  <Grid x:Name="Root" RowDefinitions="Auto,*">
   <Grid x:Name="TitleBar" Height="46" ColumnDefinitions="Auto,Auto,*" Padding="18,0,0,0">
-   <FontIcon Glyph="&#xE9D9;" FontSize="18" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+   <Image Source="ms-appx:///Assets/Nexus.png" Width="22" Height="22" AutomationProperties.AccessibilityView="Raw"/>
    <TextBlock Grid.Column="1" Text="NEXUS" FontWeight="SemiBold" CharacterSpacing="180" FontSize="13" Margin="12,0" VerticalAlignment="Center"/>
   </Grid>
   <NavigationView x:Name="Nav" Grid.Row="1" IsBackButtonVisible="Collapsed"

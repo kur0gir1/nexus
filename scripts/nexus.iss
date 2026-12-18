@@ -32,6 +32,7 @@ OutputBaseFilename=NEXUS-Setup-win-x64
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile={#PayloadDir}\Assets\Nexus.ico
 CloseApplications=yes
 CloseApplicationsFilter=Nexus.App.exe
 RestartApplications=no
