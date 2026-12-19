@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.14.1 |
+| Specification version | 0.14.2 |
 | Last updated | 2026-12-19 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -248,7 +248,7 @@ Do not offer unsupported modes or claim every HDMI monitor supports DDC/CI. Keep
 
 | ID | Priority | Requirement |
 |---|---|---|
-| NET-001 | P1 | List network adapters and live send/receive throughput derived from counters and elapsed time. |
+| NET-001 | P1 | List adapters and graph live send/receive throughput for a selectable adapter using counters and elapsed time. |
 | NET-002 | P1 | Show local address and connection state; provide user-triggered latency and DNS diagnostics. |
 | NET-003 | P2 | Provide opt-in local network discovery with bounded work and explicit scope. |
 
@@ -438,7 +438,7 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | ARCH-001 | Implemented | ABI v1, managed wrapper, lifecycle tests and caller-owned UTF-8 buffer. Cargo check with tests compiled. Lifecycle, missing DLL and incompatible ABI checks passed. |
 | SET-001 | Implemented | Theme, refresh rate and SQLite v1. SQLite migration, concurrent writes and reopen tests passed. Light theme persisted through a normal restart on the December 17 build. |
 | PERF-001, OVR-001/003 | Implemented | GetSystemTimes deltas, GlobalMemoryStatusEx and GetTickCount64. Shared samples with local time and gaps. Release build passed, comparison pending. |
-| OVR-004, NET-001/002, PWR-001, STO-001, PERF-004 | In progress | Rust reports battery, AC, volumes, interface counters, addresses and up to 4096 processes ordered by memory. Overview shows the most active adapter and GPU. Provider checks pending. |
+| OVR-004, NET-001/002, PWR-001, STO-001, PERF-004 | In progress | Rust reports battery, AC, volumes, interface counters, addresses and up to 4096 processes ordered by memory. Overview graphs CPU, RAM, the busiest GPU and downloads on the busiest network adapter. Network shows separate upload and download graphs. Each of Overview, Performance and Network offers one- and five-minute views. Provider checks pending. |
 | DEV-001–004, DEV-007, OVR-002 | Implemented | Paired Classic and LE endpoints grouped by container. Windows battery property or GATT 180F/2A19 with access checks. Label components only with descriptor evidence. Battery and reconnect tests pending. |
 | DEV-005/006, SET-004 | Implemented | devices.v1 holds up to 1024 samples. Save changes or hourly, retain 1/7/30 days (default 7), clear with confirmation. Devices → Recent readings plots each component separately in chronological order on a 0–100% scale, with breaks after 90 minutes without a sample. Keep the latest 12 timestamped details available as selectable text. Optional alerts re-arm after five percentage points of recovery and 30 minutes. Diagnostic export is available in Settings. |
 | DEV-008 | Implemented | Isolated `UsbHidProvider` runs alongside `BluetoothProvider` in `DevicesViewModel`. Verified unit tests and live reads on Akko 2.4G Wireless Keyboard (`69%`) and Mouse (`81%`); a charging or full wired Akko mouse shares its sleeping receiver identity when the pair is unambiguous. Other non-battery wireless receivers show `Battery reporting unsupported`. |
@@ -507,3 +507,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.13.3 | 2026-12-19 | GAME-001. Use embedded icon resources when artwork is absent or corrupt. Preserve client registrations. Release and managed tests passed. Local extraction returned 96 px BGRA icon data for all eight games and two legacy Riot clients. App 0.13.2 previously installed with 343 matching file hashes and passed the installed game library smoke test. |
 | 0.14.0 | 2026-12-19 | PERF-003, ADR-013. Chart actual observation times, gaps, summary statistics, keyboard and pointer inspection. The Release build passed. |
 | 0.14.1 | 2026-12-19 | DEV-004/006/007. Render battery charts on expansion from retained samples only. Release and managed checks passed for identity, components, zero, retention and clearing. The isolated WinUI smoke test retained seven expanded cards through an automatic refresh, including two single-reading charts and five empty histories. |
+| 0.14.2 | 2026-12-19 | OVR-001/003/004, PERF-003, NET-001 and DEV-006. App 0.14.0 adds responsive charts with distinct metric colors, one- and five-minute views, adapter selection and battery graphs. Release, managed checks, six Rust tests, desktop navigation, resize and engine error checks passed. See tests/integration/windows.md. |

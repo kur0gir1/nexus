@@ -18,15 +18,18 @@ public sealed partial class PerformanceView : UserControl
         model = dashboard;
         InitializeComponent();
         Loaded += (_, _) => Render();
+        WindowSize.SelectionChanged += (_, _) => Render();
         dashboard.PropertyChanged += (_, _) => { if (IsLoaded) Render(); };
     }
 
+    private void Adapt(object sender, SizeChangedEventArgs args) => ReadingCard.Arrange(Metrics, args.NewSize.Width);
+    private int Minutes => WindowSize.SelectedIndex == 1 ? 5 : 1;
+
     private void Render()
     {
-        Cpu.Text = $"CPU   {model.Cpu}";
-        Memory.Text = $"RAM   {model.Memory}";
-        CpuGraph.Show("CPU usage", model.History(s => s.CpuPercent));
-        RamGraph.Show("Physical memory usage", model.History(Dashboard.MemoryPercent));
+        CpuGraph.Show("CPU", "\uE950", model.Cpu, "Processor utilization", model.History(s => s.CpuPercent, Minutes));
+        RamGraph.Show("Memory", "\uE964", model.Current == null ? "—" : Dashboard.Percent(Dashboard.MemoryPercent(model.Current)),
+            model.Memory, model.History(Dashboard.MemoryPercent, Minutes));
         string[] names = model.Current?.Gpus.Select(g => g.Name).ToArray() ?? [];
         if (!names.SequenceEqual(adapters))
         {
@@ -58,12 +61,12 @@ public sealed partial class PerformanceView : UserControl
         if (gpu == null)
         {
             Gpu.Text = "GPU readings unavailable";
-            GpuGraph.Show("GPU usage", model.GpuUsage(null));
+            GpuGraph.Show("GPU", "\uE7F4", "—", "No adapter reported", model.GpuUsage(null, Minutes));
             return;
         }
         string temp = gpu.TemperatureC is double t ? $"{t:0.#} °C" : Dashboard.Missing;
-        Gpu.Text = $"{gpu.Provider}   ·   Load {Dashboard.Percent(gpu.UsagePercent)}   ·   Temperature {temp}\nDedicated {Dashboard.Size(gpu.UsedBytes)} of {Dashboard.Size(gpu.TotalBytes)}   ·   Shared {Dashboard.Size(gpu.SharedBytes)}";
-        GpuGraph.Show("GPU usage", model.GpuUsage(gpu.Name));
+        Gpu.Text = $"{gpu.Provider}   ·   Dedicated {Dashboard.Size(gpu.UsedBytes)} of {Dashboard.Size(gpu.TotalBytes)}   ·   Shared {Dashboard.Size(gpu.SharedBytes)}";
+        GpuGraph.Show("GPU", "\uE7F4", Dashboard.Percent(gpu.UsagePercent), $"Temperature   {temp}", model.GpuUsage(gpu.Name, Minutes));
     }
 
     private void Filter(object sender, TextChangedEventArgs args) => ShowProcesses();

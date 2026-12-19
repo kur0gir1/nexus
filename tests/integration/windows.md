@@ -63,3 +63,9 @@ The combined Release build passed locked restore with zero warnings and errors, 
 Run `powershell.exe -NoProfile -MTA -File tests/integration/smoke.ps1 -Exe <absolute-path-to-Nexus.App.exe> -Resize -GameLibrary` for a local discovery pass in a temporary profile. The UI found eight games here, filtered the list, cleared the filter and registered a single result. An empty host skips registration. This test never starts a game or chooses a power plan.
 
 Live USB checks showed one charging mouse at 79%, 84%, 93% and 100% while its radio slept. The keyboard separately reported 69% and later sleep. Native taskbar pixel checks covered both themes at 100%, 125%, 150% and 200%. Disconnect and ambiguous pairing cases used fixtures.
+
+## 2026-12-19 reading graphs
+
+Release 0.14.0 passed a locked restore, build with zero warnings and errors, six native tests, managed tests, the eleven-page desktop smoke test, resize, clean exit, and missing or incompatible engine checks. Managed tests cover the time window, stale and invalid readings, adapter identity, rate scaling, battery components, empty histories, gaps and observation statistics.
+
+A Windows 11 preview showed live CPU, memory, GPU and Wi-Fi charts in dark mode. Hover showed a timestamp and value, keyboard focus and Left selected a CPU observation, and switching Performance to five minutes rescaled all three charts. A separate temporary profile kept seven device cards expanded through a polling cycle. Two cards had one valid reading each and five had none. Multi-component history used fixtures. High contrast and text scaling still need visual checks.

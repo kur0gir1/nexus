@@ -10,6 +10,10 @@ public sealed class Dashboard : ObservableObject
     private bool interrupted;
     private SystemSample? current;
     public SystemSample? Current => current;
+    public NetworkSample? BusiestAdapter => Current?.Networks
+        .OrderByDescending(n => n.ReceiveBytesPerSecond.HasValue || n.SendBytesPerSecond.HasValue)
+        .ThenByDescending(n => (n.ReceiveBytesPerSecond ?? 0) + (n.SendBytesPerSecond ?? 0))
+        .ThenByDescending(n => n.State == "Connected").FirstOrDefault();
     public IEnumerable<SystemSample> Recent => recent.Select(r => r.Sample);
     public ReadingSeries History(Func<SystemSample, double?> metric, int minutes = 1, ReadingUnit unit = ReadingUnit.Percent)
     {

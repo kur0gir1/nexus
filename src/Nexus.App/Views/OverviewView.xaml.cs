@@ -12,6 +12,7 @@ public sealed partial class OverviewView : UserControl
         DataContext = dashboard;
         dashboard.PropertyChanged += (_, _) => { if (IsLoaded) Render(dashboard); };
         Loaded += (_, _) => Render(dashboard);
+        WindowSize.SelectionChanged += (_, _) => Render(dashboard);
     }
 
     public void EnableDevices(Action open)
@@ -22,30 +23,26 @@ public sealed partial class OverviewView : UserControl
 
     public void UpdateDevices(string summary) => DeviceSummary.Text = summary;
 
-    private void Adapt(object sender, SizeChangedEventArgs args)
-    {
-        bool narrow = args.NewSize.Width < 540;
-        Grid.SetColumn(MemoryCard, narrow ? 0 : 1);
-        Grid.SetRow(MemoryCard, narrow ? 1 : 0);
-        Metrics.ColumnDefinitions[1].Width = narrow ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
-        Metrics.RowSpacing = narrow ? 12 : 0;
-    }
+    private void Adapt(object sender, SizeChangedEventArgs args) => ReadingCard.Arrange(Metrics, args.NewSize.Width);
 
     private void Render(Dashboard model)
     {
         var data = model.Current;
         Problem.Text = model.Problem ?? string.Join(" · ", data?.Errors ?? []);
         Problem.Visibility = string.IsNullOrEmpty(Problem.Text) ? Visibility.Collapsed : Visibility.Visible;
-        MemoryLevel.Text = data == null ? "—" : Dashboard.Percent(Dashboard.MemoryPercent(data));
-        CpuLine.Show("CPU usage", model.History(s => s.CpuPercent));
-        MemoryLine.Show("Physical memory usage", model.History(Dashboard.MemoryPercent));
-        if (data == null) return;
-        var gpu = data.Gpus.OrderByDescending(g => g.UsagePercent).FirstOrDefault();
-        var net = data.Networks.OrderByDescending(n => n.SendBytesPerSecond + n.ReceiveBytesPerSecond).FirstOrDefault();
-        var disk = data.Drives.FirstOrDefault();
-        Graphics.Text = gpu == null ? "" : $"GPU    {gpu.Name}   ·   {Dashboard.Percent(gpu.UsagePercent)}";
-        Network.Text = net == null ? "" : $"{net.Name}    ↓ {Dashboard.Rate(net.ReceiveBytesPerSecond)}    ↑ {Dashboard.Rate(net.SendBytesPerSecond)}";
+        int minutes = WindowSize.SelectedIndex == 1 ? 5 : 1;
+        CpuCard.Show("CPU", "\uE950", model.Cpu, "Processor utilization", model.History(s => s.CpuPercent, minutes));
+        MemoryCard.Show("Memory", "\uE964", data == null ? "—" : Dashboard.Percent(Dashboard.MemoryPercent(data)),
+            model.Memory, model.History(Dashboard.MemoryPercent, minutes));
+        var gpu = data?.Gpus.OrderByDescending(g => g.UsagePercent).FirstOrDefault();
+        var net = model.BusiestAdapter;
+        var disk = data?.Drives.FirstOrDefault();
+        GpuCard.Show("GPU", "\uE7F4", Dashboard.Percent(gpu?.UsagePercent),
+            (gpu?.Name ?? "No adapter reported") + (gpu?.TemperatureC is double t ? $"   ·   {t:0.#} °C" : ""),
+            model.GpuUsage(gpu?.Name, minutes));
+        DownloadCard.Show("Download", "\uE896", Dashboard.Rate(net?.ReceiveBytesPerSecond),
+            net == null ? "No adapter reported" : $"{net.Name}   ·   Upload {Dashboard.Rate(net.SendBytesPerSecond)}",
+            model.Traffic(net?.Name, false, minutes));
         Storage.Text = disk == null ? "" : $"{disk.Mount}    {Dashboard.Size(disk.FreeBytes)} free of {Dashboard.Size(disk.TotalBytes)}";
-        Activity.Visibility = gpu == null && net == null && disk == null ? Visibility.Collapsed : Visibility.Visible;
     }
 }

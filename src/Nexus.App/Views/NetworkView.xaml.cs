@@ -14,18 +14,44 @@ public sealed partial class NetworkView : UserControl
     public NetworkView(Dashboard dashboard)
     {
         InitializeComponent();
+        string[] names = [];
+        Metrics.SizeChanged += (_, args) => ReadingCard.Arrange(Metrics, args.NewSize.Width);
+        WindowSize.SelectionChanged += (_, _) => Plot();
+        Adapter.SelectionChanged += (_, _) => Plot();
         Loaded += (_, _) => Render();
         Unloaded += (_, _) => active?.Cancel();
         dashboard.PropertyChanged += (_, _) => { if (IsLoaded) Render(); };
 
         void Render()
         {
+            var current = dashboard.Current?.Networks.Select(n => n.Name).ToArray() ?? [];
+            if (!names.SequenceEqual(current))
+            {
+                string? selected = Adapter.SelectedItem as string;
+                names = current;
+                Adapter.ItemsSource = names;
+                Adapter.SelectedItem = selected != null && names.Contains(selected) ? selected : dashboard.BusiestAdapter?.Name;
+            }
+            Adapter.IsEnabled = names.Length > 0;
+            Plot();
             var rows = (dashboard.Current?.Networks ?? []).Select(n => new AdapterRow(
                 $"{n.Name}  ·  {n.State}",
                 n.Addresses.Length == 0 ? "No local address" : string.Join(", ", n.Addresses),
                 $"Receive   {Dashboard.Rate(n.ReceiveBytesPerSecond)}      Send   {Dashboard.Rate(n.SendBytesPerSecond)}")).ToArray();
             Adapters.ItemsSource = rows;
             Empty.Visibility = rows.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        void Plot()
+        {
+            var name = Adapter.SelectedItem as string;
+            var adapter = dashboard.Current?.Networks.FirstOrDefault(n => n.Name == name);
+            int minutes = WindowSize.SelectedIndex == 1 ? 5 : 1;
+            string state = adapter?.State ?? "No adapter reported";
+            Download.Show("Download", "\uE896", Dashboard.Rate(adapter?.ReceiveBytesPerSecond), state,
+                dashboard.Traffic(name, false, minutes));
+            Upload.Show("Upload", "\uE898", Dashboard.Rate(adapter?.SendBytesPerSecond), state,
+                dashboard.Traffic(name, true, minutes));
         }
     }
 

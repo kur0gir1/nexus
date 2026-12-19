@@ -113,6 +113,13 @@ public sealed partial class Trend : UserControl
         AutomationProperties.SetItemStatus(this, series.HasValues ? $"{Range.Text}   {Stats.Text}" : Empty.Text);
     }
 
+    private void FocusPlot(object sender, PointerRoutedEventArgs args)
+    {
+        if (series?.HasValues != true) return;
+        Focus(FocusState.Pointer);
+        InspectPointer(sender, args);
+    }
+
     private void InspectPointer(object sender, PointerRoutedEventArgs args)
     {
         if (series == null || WidthPx <= 0) return;

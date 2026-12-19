@@ -9,17 +9,21 @@ NEXUS is a lightweight, local-first, native Windows 11 control center built with
 - **Windows Test Record:** [tests/integration/windows.md](tests/integration/windows.md)
 - **Security:** [SECURITY.md](SECURITY.md) · **Accessibility:** [ACCESSIBILITY.md](ACCESSIBILITY.md) · **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md) · **License:** [LICENSE](LICENSE) (MIT)
 
+## Reading the graphs
+
+Hover over a graph, or press Tab to focus it and use the left and right arrows. Home and End select the first and last readings. Escape restores the summary. System graphs show the last minute or five minutes of readings since launch. Gaps indicate missing data. Battery graphs use the saved history and show the lowest and highest levels.
+
 ## Features
 
 | Module | Capabilities |
 |---|---|
-| **Overview** | Live CPU utilization, physical RAM, system uptime, active GPU/network summary, internal battery, and connected wireless peripherals. |
-| **Performance** | 60-sample CPU/RAM/GPU trend charts, DXGI/PDH GPU load & memory, NVIDIA NVML GPU temperature (when `nvml.dll` is present), searchable process list, and user-confirmed process termination. |
+| **Overview** | Live CPU utilization, physical RAM, system uptime, active GPU and download graphs, internal battery, and connected wireless peripherals. |
+| **Performance** | One-minute and five-minute CPU/RAM/GPU graphs with average and peak readings, DXGI/PDH GPU load & memory, NVIDIA NVML GPU temperature (when `nvml.dll` is present), searchable process list, and user-confirmed process termination. |
 | **Power** | Laptop battery health/capacity/AC status, confirmed Windows power plan switching, and isolated Lenovo LOQ/Legion WMI thermal mode & fan/charge readouts/controls when supported. |
-| **Devices** | Separate **2.4 GHz & USB HID** and **Bluetooth** sections, live Charging and Asleep states, verified read-only Akko/RongYuan `0x3151` keyboard & Akko/Yinchen `0x38EE` mouse battery adapters, BLE GATT `0x180F`/`0x2A19`, battery history, low-battery alerts, and compact taskbar outlines with a green charging bolt or a muted sleep indicator. |
+| **Devices** | Separate **2.4 GHz & USB HID** and **Bluetooth** sections, live Charging and Asleep states, verified read-only Akko/RongYuan `0x3151` keyboard & Akko/Yinchen `0x38EE` mouse battery adapters, BLE GATT `0x180F`/`0x2A19`, per-component battery graphs under Recent readings, low-battery alerts, and compact taskbar outlines with a green charging bolt or a muted sleep indicator. |
 | **Audio** | Active input/output endpoints, defaults, confirmed volume/mute controls, and real-time system-wide **Windows Audio Enhancement EQ** via Equalizer APO (`.peace` preset import, FxSound-style built-in profiles, auto-preamp anti-clipping, 0 dB bypass, and config backup/restore). |
 | **Display** | Connected monitors, resolutions, refresh modes, internal WMI & external DDC/CI brightness controls, and confirmed display mode switching with 15-second automatic rollback. |
-| **Network** | Live adapter throughput, local IPs, on-demand DNS/ICMP diagnostics, and opt-in bounded local network discovery. |
+| **Network** | Per-adapter download and upload graphs, local IPs, on-demand DNS/ICMP diagnostics, and opt-in bounded local network discovery. |
 | **Storage** | Drive capacity, volume health, cancellable read-only folder size analysis, and confirmed reversible temp-file cleanup (Recycle Bin). |
 | **Gaming** | Search installed games by name or source. Scan local launcher libraries and game folders, view cached Steam artwork or Windows icons, and opt in to playtime tracking and per-game power profiles. |
 | **Automation** | Opt-in declarative rules triggered by power source, device connection/low battery, or game sessions—supporting local alerts and verified safe actions with loop/conflict guards. |

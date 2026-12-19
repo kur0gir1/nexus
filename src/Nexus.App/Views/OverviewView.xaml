@@ -5,29 +5,19 @@
  <ScrollViewer>
   <StackPanel Spacing="14" Padding="0,0,10,24">
    <TextBlock x:Name="Problem" TextWrapping="Wrap" Visibility="Collapsed"/>
-   <Grid x:Name="Metrics" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" SizeChanged="Adapt">
-    <Border Style="{StaticResource Surface}">
-     <StackPanel Spacing="6">
-      <StackPanel Orientation="Horizontal" Spacing="9">
-       <FontIcon Glyph="&#xE950;" FontSize="16"/>
-       <TextBlock Text="CPU" FontWeight="SemiBold"/>
-      </StackPanel>
-      <TextBlock Text="{Binding Cpu}" Style="{ThemeResource TitleLargeTextBlockStyle}" TextWrapping="Wrap"/>
-      <TextBlock Text="Processor utilization" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-      <views:Trend x:Name="CpuLine" Margin="0,14,0,0" AutomationProperties.Name="Recent CPU usage"/>
-     </StackPanel>
-    </Border>
-    <Border x:Name="MemoryCard" Grid.Column="1" Style="{StaticResource Surface}">
-     <StackPanel Spacing="6">
-      <StackPanel Orientation="Horizontal" Spacing="9">
-       <FontIcon Glyph="&#xE964;" FontSize="16"/>
-       <TextBlock Text="Memory" FontWeight="SemiBold"/>
-      </StackPanel>
-      <TextBlock x:Name="MemoryLevel" Style="{ThemeResource TitleLargeTextBlockStyle}"/>
-      <TextBlock Text="{Binding Memory}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
-      <views:Trend x:Name="MemoryLine" Margin="0,14,0,0" AutomationProperties.Name="Recent physical memory usage"/>
-     </StackPanel>
-    </Border>
+   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+    <TextBlock Text="Hover or use the arrow keys to inspect readings" TextWrapping="Wrap"
+      VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{ThemeResource CaptionTextBlockStyle}"/>
+    <ComboBox Grid.Column="1" x:Name="WindowSize" SelectedIndex="0" AutomationProperties.Name="Overview time range">
+     <ComboBoxItem Content="Last minute"/>
+     <ComboBoxItem Content="Last 5 minutes"/>
+    </ComboBox>
+   </Grid>
+   <Grid x:Name="Metrics" ColumnSpacing="12" RowSpacing="12" SizeChanged="Adapt">
+    <views:ReadingCard x:Name="CpuCard" Foreground="{ThemeResource CpuInk}"/>
+    <views:ReadingCard x:Name="MemoryCard" Grid.Column="1" Foreground="{ThemeResource RamInk}"/>
+    <views:ReadingCard x:Name="GpuCard" Grid.Row="1" Foreground="{ThemeResource GpuInk}"/>
+    <views:ReadingCard x:Name="DownloadCard" Grid.Row="1" Grid.Column="1" Foreground="{ThemeResource DownloadInk}"/>
    </Grid>
    <Border Style="{StaticResource Surface}">
     <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
@@ -51,13 +41,7 @@
      <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontSize="14"/>
     </Grid>
    </Button>
-   <Border x:Name="Activity" Visibility="Collapsed" Style="{StaticResource Surface}">
-    <StackPanel Spacing="10">
-     <TextBlock x:Name="Graphics" TextWrapping="Wrap"/>
-     <TextBlock x:Name="Network" TextWrapping="Wrap"/>
-     <TextBlock x:Name="Storage" TextWrapping="Wrap"/>
-    </StackPanel>
-   </Border>
+   <TextBlock x:Name="Storage" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
   </StackPanel>
  </ScrollViewer>
 </UserControl>

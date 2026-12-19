@@ -5,28 +5,19 @@
  <Grid RowDefinitions="3*,Auto,2*" RowSpacing="12" Padding="0,0,8,16">
   <ScrollViewer>
    <StackPanel Spacing="8">
-    <TextBlock Text="Utilization  ·  Last minute" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-     <Border Style="{StaticResource Surface}">
-      <StackPanel Spacing="10">
-       <TextBlock x:Name="Cpu" FontWeight="SemiBold" TextWrapping="Wrap"/>
-       <local:Trend x:Name="CpuGraph"/>
-      </StackPanel>
-     </Border>
-     <Border Grid.Column="1" Style="{StaticResource Surface}">
-      <StackPanel Spacing="10">
-       <TextBlock x:Name="Memory" FontWeight="SemiBold" TextWrapping="Wrap"/>
-       <local:Trend x:Name="RamGraph"/>
-      </StackPanel>
-     </Border>
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+     <ComboBox x:Name="Graphics" HorizontalAlignment="Stretch" AutomationProperties.Name="Graphics adapter" SelectionChanged="GraphicsChanged"/>
+     <ComboBox x:Name="WindowSize" Grid.Column="1" SelectedIndex="0" AutomationProperties.Name="Performance time range">
+      <ComboBoxItem Content="Last minute"/>
+      <ComboBoxItem Content="Last 5 minutes"/>
+     </ComboBox>
     </Grid>
-    <Border Style="{StaticResource Surface}">
-     <StackPanel Spacing="8">
-      <ComboBox x:Name="Graphics" HorizontalAlignment="Stretch" AutomationProperties.Name="Graphics adapter" SelectionChanged="GraphicsChanged"/>
-      <TextBlock x:Name="Gpu" TextWrapping="Wrap"/>
-      <local:Trend x:Name="GpuGraph"/>
-     </StackPanel>
-    </Border>
+    <Grid x:Name="Metrics" ColumnSpacing="10" RowSpacing="10" SizeChanged="Adapt">
+     <local:ReadingCard x:Name="CpuGraph" Foreground="{ThemeResource CpuInk}"/>
+     <local:ReadingCard x:Name="RamGraph" Foreground="{ThemeResource RamInk}"/>
+     <local:ReadingCard x:Name="GpuGraph" Foreground="{ThemeResource GpuInk}"/>
+    </Grid>
+    <TextBlock x:Name="Gpu" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
    </StackPanel>
   </ScrollViewer>
   <Grid Grid.Row="1" ColumnDefinitions="*,Auto,*" ColumnSpacing="10">
