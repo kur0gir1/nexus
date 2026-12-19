@@ -109,7 +109,7 @@ public sealed partial class MainWindow : Window
         pages["Automation"] = new AutomationView();
         sampler = new Sampler(DispatcherQueue, preferences, (sample, error) =>
         {
-            dashboard.Update(sample, error);
+            dashboard.Update(sample, error, preferences.RefreshSeconds);
             ActivityMonitor.Current.Observe(sample);
             Stamp.Text = dashboard.Updated;
         });

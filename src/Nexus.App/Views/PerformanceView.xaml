@@ -5,7 +5,7 @@
  <Grid RowDefinitions="3*,Auto,2*" RowSpacing="12" Padding="0,0,8,16">
   <ScrollViewer>
    <StackPanel Spacing="8">
-    <TextBlock Text="Utilization  ·  Last 60 samples" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+    <TextBlock Text="Utilization  ·  Last minute" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
      <Border Style="{StaticResource Surface}">
       <StackPanel Spacing="10">

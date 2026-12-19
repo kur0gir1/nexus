@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.13.3 |
+| Specification version | 0.14.0 |
 | Last updated | 2026-12-19 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -177,7 +177,7 @@ The Overview consumes shared snapshots; it must not independently query hardware
 |---|---|---|
 | PERF-001 | P0 | Retrieve real CPU and physical memory metrics through supported providers. |
 | PERF-002 | P1 | Display GPU load, dedicated/shared memory, and available temperatures, with provider identity. |
-| PERF-003 | P1 | Show CPU, memory and GPU usage history using a bounded rolling buffer. |
+| PERF-003 | P1 | Chart CPU, physical memory and GPU load against elapsed time. Expose an accessible value inspector, sample averages and peaks, and explicit breaks in the trace for unavailable readings. |
 | PERF-004 | P1 | List processes with searchable name, PID and available resource usage. |
 | PERF-005 | P2 | Allow user-confirmed termination of eligible processes; respect OS restrictions. |
 
@@ -332,6 +332,8 @@ Use primary/foreign keys, migrations, appropriate indexes, parameterized queries
 
 Store configuration and history in the proper per-user application data location for the chosen packaging mode. Do not write to protected system directories. No hardcoded absolute developer paths. Do not store credentials or access tokens in plaintext.
 
+**ADR-013 (PERF-003, OVR-001/003/004, NET-001, DEV-006).** Use a shared WinUI vector chart over timestamped readings. The existing sampler supplies a five-minute, 301-observation queue with no process details, drive inventories or network addresses. Break a trace after failed samples, excessive delays or missing values. Use fixed 0–100 percent axes and zero-based adaptive rate axes. Averages weight valid observations equally. Device graphs reuse retained history. No new storage or polling.
+
 ## 6. Interface and interaction
 
 - Native Windows 11 Fluent Design, WinUI controls, Mica where supported (solid-color fallback), Segoe UI Variable/system typography.
@@ -444,7 +446,7 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | DSP-002 | Implemented | `ChangeDisplaySettingsEx` `CDS_TEST` pre-check, temporary apply (no registry write), and 15-second auto-rollback confirmation dialog (`DisplayView`). Live mode-switch hardware test pending. |
 | DSP-003 | Implemented | Internal display WMI brightness (`WmiMonitorBrightness` / `WmiMonitorBrightnessMethods`) and external DDC/CI (`dxva2.dll`). Live WMI readout verified; external DDC/CI check pending. |
 | PWR-001/002/003, AUD-001 | Implemented | Battery capacity, Windows plans, isolated Lenovo LOQ/Legion WMI thermal profile (`LenovoPowerProvider` — live read verified: `Custom`, CPU/GPU temps; admin-gated safe writes `Quiet`/`Balance`/`Performance`), Core Audio endpoints, multimedia defaults and confirmed volume/mute changes. Live write checks pending. |
-| PERF-002–005 | Implemented | Adapter-wide memory, load, dynamic `nvml.dll` GPU temperature (live RTX 3050 read verified), 60 samples (`Trend.xaml`), process search, and confirmed process termination (`ProcessControl` with system-PID guards). |
+| PERF-002–005 | Implemented | Adapter-wide memory, load, dynamic `nvml.dll` GPU temperature (live RTX 3050 read verified), up to five minutes or 301 timestamped observations (`Trend.xaml`), process search, and confirmed process termination (`ProcessControl` with system-PID guards). |
 | AUD-002/003 | Implemented | Per-endpoint preset editor plus real-time system-wide Windows Audio Enhancement via Equalizer APO (`AudioEnhancementService`: `.peace` preset import, FxSound-style built-in profiles, anti-clipping auto-preamp, 0 dB bypass, automatic `config.txt` backup/restore). Requires Equalizer APO installed for live DSP; clearly reports unavailable when absent. |
 | SET-002/003 | Implemented | System-default theme detection (`UISettings` live listener), persistent UI state (`AppState`: window bounds/maximized, last page, GPU/audio selection), single-instance restore, tray mode, Windows sign-in (`HKCU\...\Run\Nexus.App`), Start minimized (taskbar minimize on manual launch; tray hide on `--background`), compact outlined keyboard and mouse indicators with mutually exclusive charging and sleep states (`TaskbarBatteryStrip`), explicit UAC elevation (`ElevationService`), persistent local activity logs (`nexus.log`), and opt-in SHA-256 verified GitHub Releases updater (`UpdateService`). |
 | SET-004 export | Implemented | User-selected local JSON file, only versions, observation time, error and inventory counts. |
@@ -503,3 +505,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.13.1 | 2026-12-19 | GAME-001–003. Add responsive searchable cards, local artwork, explicit folder scan and cancellation, filtered bulk registration and saved friendly titles. Release build and managed tests including registration metadata serialization passed. Visual checks and live game launches pending. |
 | 0.13.2 | 2026-12-19 | Integrate taskbar, branding and discovery for app 0.13.2. Release, Rust lint, six native tests, managed checks, all 11 pages and both engine failure cases passed. The optional -GameLibrary desktop test found eight games, searched and registered one in an isolated profile. |
 | 0.13.3 | 2026-12-19 | GAME-001. Use embedded icon resources when artwork is absent or corrupt. Preserve client registrations. Release and managed tests passed. Local extraction returned 96 px BGRA icon data for all eight games and two legacy Riot clients. App 0.13.2 previously installed with 343 matching file hashes and passed the installed game library smoke test. |
+| 0.14.0 | 2026-12-19 | PERF-003, ADR-013. Chart actual observation times, gaps, summary statistics, keyboard and pointer inspection. The Release build passed. |

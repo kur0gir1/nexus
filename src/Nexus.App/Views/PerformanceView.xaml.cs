@@ -25,8 +25,8 @@ public sealed partial class PerformanceView : UserControl
     {
         Cpu.Text = $"CPU   {model.Cpu}";
         Memory.Text = $"RAM   {model.Memory}";
-        CpuGraph.Show(model.Recent.Select(s => s.CpuPercent));
-        RamGraph.Show(model.Recent.Select(Dashboard.MemoryPercent));
+        CpuGraph.Show("CPU usage", model.History(s => s.CpuPercent));
+        RamGraph.Show("Physical memory usage", model.History(Dashboard.MemoryPercent));
         string[] names = model.Current?.Gpus.Select(g => g.Name).ToArray() ?? [];
         if (!names.SequenceEqual(adapters))
         {
@@ -58,13 +58,12 @@ public sealed partial class PerformanceView : UserControl
         if (gpu == null)
         {
             Gpu.Text = "GPU readings unavailable";
-            GpuGraph.Show([]);
+            GpuGraph.Show("GPU usage", model.GpuUsage(null));
             return;
         }
         string temp = gpu.TemperatureC is double t ? $"{t:0.#} °C" : Dashboard.Missing;
         Gpu.Text = $"{gpu.Provider}   ·   Load {Dashboard.Percent(gpu.UsagePercent)}   ·   Temperature {temp}\nDedicated {Dashboard.Size(gpu.UsedBytes)} of {Dashboard.Size(gpu.TotalBytes)}   ·   Shared {Dashboard.Size(gpu.SharedBytes)}";
-        GpuGraph.Show(model.Recent.Select(s => s.Gpus.ElementAtOrDefault(i) is { } item &&
-            item.Name == gpu.Name ? item.UsagePercent : null));
+        GpuGraph.Show("GPU usage", model.GpuUsage(gpu.Name));
     }
 
     private void Filter(object sender, TextChangedEventArgs args) => ShowProcesses();

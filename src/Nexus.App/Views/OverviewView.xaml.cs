@@ -37,8 +37,8 @@ public sealed partial class OverviewView : UserControl
         Problem.Text = model.Problem ?? string.Join(" · ", data?.Errors ?? []);
         Problem.Visibility = string.IsNullOrEmpty(Problem.Text) ? Visibility.Collapsed : Visibility.Visible;
         MemoryLevel.Text = data == null ? "—" : Dashboard.Percent(Dashboard.MemoryPercent(data));
-        CpuLine.Show(model.Recent.Select(s => s.CpuPercent));
-        MemoryLine.Show(model.Recent.Select(Dashboard.MemoryPercent));
+        CpuLine.Show("CPU usage", model.History(s => s.CpuPercent));
+        MemoryLine.Show("Physical memory usage", model.History(Dashboard.MemoryPercent));
         if (data == null) return;
         var gpu = data.Gpus.OrderByDescending(g => g.UsagePercent).FirstOrDefault();
         var net = data.Networks.OrderByDescending(n => n.SendBytesPerSecond + n.ReceiveBytesPerSecond).FirstOrDefault();
