@@ -1,5 +1,6 @@
 using Nexus.App.Models;
 using Nexus.App.Services;
+using Nexus.App.ViewModels;
 
 namespace Nexus.App.Tests;
 
@@ -49,8 +50,30 @@ public static class DeviceChecks
         Check(journal.Seen.Count + journal.Samples.Count + journal.Latches.Count == 0, "retention");
         for (int i = 0; i < 1030; i++) Observe(i, i % 100);
         Check(journal.Samples.Count == 1024, "bounded history");
+        var historyRow = new DeviceRow(device, "", "", journal.Readings(device.Id), "");
+        Check(historyRow.Components.Single().Count() == 1024 &&
+            historyRow.History.Split(Environment.NewLine).Length == 12 &&
+            historyRow.History.StartsWith(historyRow.Readings[^1].Detail),
+            "chart uses retained readings, details show the latest twelve first");
         journal.Clear();
-        Check(journal.Samples.Count == 0 && journal.Alerts, "clear preserves preferences");
+        var cleared = new DeviceRow(device, "", "", journal.Readings(device.Id), "");
+        Check(!cleared.Components.Any() && cleared.History == "No readings saved" && journal.Alerts,
+            "clear removes charts and preserves preferences");
+        journal.Samples = [
+            new("a", new("Left", 0, now, "GATT")),
+            new("b", new("Left", 77, now, "GATT")),
+            new("a", new("Right", 80, now.AddMinutes(-1), "GATT")),
+            new("a", new("Left", 100, now.AddMinutes(-45), "GATT", Charging: true)),
+            new("a", new("Case", 101, now, "GATT"))
+        ];
+        journal.Prune(now);
+        var saved = new DeviceRow(device, journal.BatteryText(device), "", journal.Readings(device.Id), "");
+        var components = saved.Components.ToDictionary(g => g.Key);
+        Check(components.Count == 2 && components["Right"].Single().Percent == 80 &&
+            components["Left"].Select(r => r.Percent).SequenceEqual([100, 0]) &&
+            components["Left"].First().ObservedAt == now.AddMinutes(-45) &&
+            saved.History.Contains("Charging") && saved.Battery.Contains("Last saved Left 0%"),
+            "separate timestamped battery charts by identity and component, with true zero and cached status");
 
         var ryOnline = new byte[65];
         ryOnline[2] = 0x45; // keyboard 69%

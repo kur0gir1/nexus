@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Specification version | 0.14.0 |
+| Specification version | 0.14.1 |
 | Last updated | 2026-12-19 |
 | Owner | Gilbert S. Lerion |
 | Status | Implementation underway |
@@ -202,7 +202,7 @@ Distinguish design capacity, full charge capacity and current charge; unavailabl
 | DEV-003 | P0 | Show friendly name, device type, connection type, connection state and timestamp for each battery reading. |
 | DEV-004 | P0 | Handle unsupported, disconnected, permission-denied, stale and read-error states without displaying fabricated battery levels. |
 | DEV-005 | P1 | Support user-configurable low-battery alerts with cooldown and recovery hysteresis (avoid repeated alerts from fluctuations). |
-| DEV-006 | P1 | Provide local battery history, last seen status and a manual refresh action. |
+| DEV-006 | P1 | Provide local battery history with timestamped graphs for each reported component, last seen status and a manual refresh action. |
 | DEV-007 | P1 | Display left/right earbud and case battery separately when the provider exposes those components. |
 | DEV-008 | P2 | Add compatible USB/HID and proprietary 2.4 GHz receiver adapters. |
 | DEV-009 | P2 | Provide supported pairing, connect/disconnect or rename controls without bypassing Windows consent flows. |
@@ -440,7 +440,7 @@ Requirements start as **Planned** unless updated below. Update this table as eac
 | PERF-001, OVR-001/003 | Implemented | GetSystemTimes deltas, GlobalMemoryStatusEx and GetTickCount64. Shared samples with local time and gaps. Release build passed, comparison pending. |
 | OVR-004, NET-001/002, PWR-001, STO-001, PERF-004 | In progress | Rust reports battery, AC, volumes, interface counters, addresses and up to 4096 processes ordered by memory. Overview shows the most active adapter and GPU. Provider checks pending. |
 | DEV-001–004, DEV-007, OVR-002 | Implemented | Paired Classic and LE endpoints grouped by container. Windows battery property or GATT 180F/2A19 with access checks. Label components only with descriptor evidence. Battery and reconnect tests pending. |
-| DEV-005/006, SET-004 | Implemented | devices.v1 holds up to 1024 samples. Save changes or hourly, retain 1/7/30 days (default 7), clear with confirmation. Optional alerts re-arm after five percentage points of recovery and 30 minutes. Diagnostic export is available in Settings. |
+| DEV-005/006, SET-004 | Implemented | devices.v1 holds up to 1024 samples. Save changes or hourly, retain 1/7/30 days (default 7), clear with confirmation. Devices → Recent readings plots each component separately in chronological order on a 0–100% scale, with breaks after 90 minutes without a sample. Keep the latest 12 timestamped details available as selectable text. Optional alerts re-arm after five percentage points of recovery and 30 minutes. Diagnostic export is available in Settings. |
 | DEV-008 | Implemented | Isolated `UsbHidProvider` runs alongside `BluetoothProvider` in `DevicesViewModel`. Verified unit tests and live reads on Akko 2.4G Wireless Keyboard (`69%`) and Mouse (`81%`); a charging or full wired Akko mouse shares its sleeping receiver identity when the pair is unambiguous. Other non-battery wireless receivers show `Battery reporting unsupported`. |
 | DSP-001 | Implemented | Active display paths and driver modes via user32, integer Hz. Multi-display checks pending. |
 | DSP-002 | Implemented | `ChangeDisplaySettingsEx` `CDS_TEST` pre-check, temporary apply (no registry write), and 15-second auto-rollback confirmation dialog (`DisplayView`). Live mode-switch hardware test pending. |
@@ -506,3 +506,4 @@ For a partial milestone, add a per-requirement status row here with ID, status, 
 | 0.13.2 | 2026-12-19 | Integrate taskbar, branding and discovery for app 0.13.2. Release, Rust lint, six native tests, managed checks, all 11 pages and both engine failure cases passed. The optional -GameLibrary desktop test found eight games, searched and registered one in an isolated profile. |
 | 0.13.3 | 2026-12-19 | GAME-001. Use embedded icon resources when artwork is absent or corrupt. Preserve client registrations. Release and managed tests passed. Local extraction returned 96 px BGRA icon data for all eight games and two legacy Riot clients. App 0.13.2 previously installed with 343 matching file hashes and passed the installed game library smoke test. |
 | 0.14.0 | 2026-12-19 | PERF-003, ADR-013. Chart actual observation times, gaps, summary statistics, keyboard and pointer inspection. The Release build passed. |
+| 0.14.1 | 2026-12-19 | DEV-004/006/007. Render battery charts on expansion from retained samples only. Release and managed checks passed for identity, components, zero, retention and clearing. The isolated WinUI smoke test retained seven expanded cards through an automatic refresh, including two single-reading charts and five empty histories. |

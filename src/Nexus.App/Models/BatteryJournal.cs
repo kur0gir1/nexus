@@ -64,17 +64,16 @@ public sealed class BatteryJournal
         return messages;
     }
 
-    public string History(string id)
-    {
-        var history = Samples.Where(x => x.DeviceId == id).Select(x => x.Reading.Detail)
-            .TakeLast(12).Reverse();
-        return history.Any() ? string.Join(Environment.NewLine, history) : "No readings saved";
-    }
+    public BatteryLevel[] Readings(string id) => Samples
+        .Where(x => x.DeviceId == id)
+        .Select(x => x.Reading)
+        .OrderBy(r => r.ObservedAt)
+        .ToArray();
 
     public string BatteryText(Peripheral device)
     {
         if (device.State == BatteryState.Available) return device.BatteryText;
-        var previous = Samples.LastOrDefault(s => s.DeviceId == device.Id)?.Reading;
+        var previous = Samples.Where(s => s.DeviceId == device.Id).MaxBy(s => s.Reading.ObservedAt)?.Reading;
         return previous == null ? device.BatteryText :
             $"{device.BatteryText}  ·  Last saved {previous.Detail}";
     }

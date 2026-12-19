@@ -37,6 +37,37 @@ public sealed partial class DevicesView : UserControl
     public Task StopAsync() => Model.StopAsync();
     public Task ClearHistoryAsync() => Model.ClearHistoryAsync();
 
+    private void ReadingsLoaded(object sender, RoutedEventArgs args)
+    {
+        if (sender is Expander { IsExpanded: true } expander) ShowReadings(expander);
+    }
+
+    private void ReadingsExpanding(Expander sender, ExpanderExpandingEventArgs args) => ShowReadings(sender);
+
+    // Build charts only for open cards. Refresh can replace the row while it is expanded.
+    private static void ShowReadings(Expander expander)
+    {
+        if (expander.DataContext is not DeviceRow row || expander.Content is not StackPanel panel ||
+            ReferenceEquals(panel.Tag, row)) return;
+        panel.Tag = row;
+        while (panel.Children.Count > 1) panel.Children.RemoveAt(0);
+        int index = 0;
+        foreach (var levels in row.Components)
+        {
+            string label = levels.Key;
+            int count = levels.Count();
+            panel.Children.Insert(index++, new TextBlock
+            {
+                Text = $"{label}  ·  {count} saved {(count == 1 ? "reading" : "readings")}",
+                Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"],
+                TextWrapping = TextWrapping.Wrap
+            });
+            var graph = new Trend();
+            graph.ShowBattery($"{row.Device.Name} {label}", levels.Select(r => (r.ObservedAt, (double?)r.Percent)));
+            panel.Children.Insert(index++, graph);
+        }
+    }
+
     private async void Refresh(object sender, RoutedEventArgs args) => await Model.RefreshAsync(true);
     private async void OpenBluetoothSettings(object sender, RoutedEventArgs args)
     {
