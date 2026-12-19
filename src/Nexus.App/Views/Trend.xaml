@@ -1,10 +1,38 @@
 <UserControl x:Class="Nexus.App.Views.Trend"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Height="58">
- <Grid>
-  <Border VerticalAlignment="Top" Height="1" Background="{ThemeResource TextFillColorSecondaryBrush}" Opacity=".25"/>
-  <Border VerticalAlignment="Center" Height="1" Background="{ThemeResource TextFillColorSecondaryBrush}" Opacity=".25"/>
-  <Border VerticalAlignment="Bottom" Height="1" Background="{ThemeResource TextFillColorSecondaryBrush}" Opacity=".25"/>
-  <Path x:Name="Trace" Stroke="{ThemeResource AccentTextFillColorPrimaryBrush}" StrokeThickness="2"/>
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ x:Name="Chart" IsTabStop="True" UseSystemFocusVisuals="True" FocusVisualMargin="-4"
+ Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+ KeyDown="InspectKey" LostFocus="StopInspecting">
+ <Grid RowDefinitions="Auto,Auto" RowSpacing="6">
+  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+   <Grid x:Name="PlotArea" Height="80" Background="Transparent"
+         PointerPressed="FocusPlot" PointerMoved="InspectPointer" PointerExited="StopInspecting" SizeChanged="Resized">
+    <Grid Margin="4" Opacity="0.2">
+     <Border Height="1" VerticalAlignment="Top" Background="{ThemeResource TextFillColorSecondaryBrush}"/>
+     <Border Height="1" VerticalAlignment="Center" Background="{ThemeResource TextFillColorSecondaryBrush}"/>
+     <Border Height="1" VerticalAlignment="Bottom" Background="{ThemeResource TextFillColorSecondaryBrush}"/>
+     <Border Width="1" HorizontalAlignment="Center" Background="{ThemeResource TextFillColorSecondaryBrush}"/>
+    </Grid>
+    <Path x:Name="Area" Fill="{Binding Foreground, ElementName=Chart}" Opacity="0.13"/>
+    <Path x:Name="Trace" Stroke="{Binding Foreground, ElementName=Chart}" StrokeThickness="2" StrokeLineJoin="Round"/>
+    <Path x:Name="Dots" Fill="{Binding Foreground, ElementName=Chart}"/>
+    <TextBlock x:Name="Empty" Text="No readings" HorizontalAlignment="Center" VerticalAlignment="Center"
+               Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{ThemeResource CaptionTextBlockStyle}"/>
+    <Canvas IsHitTestVisible="False">
+     <Border x:Name="Guide" Width="1" Background="{ThemeResource TextFillColorPrimaryBrush}" Opacity=".65" Visibility="Collapsed"/>
+     <Ellipse x:Name="Marker" Width="10" Height="10" StrokeThickness="2" Stroke="{ThemeResource TextFillColorPrimaryBrush}"
+              Fill="{Binding Foreground, ElementName=Chart}" Visibility="Collapsed"/>
+    </Canvas>
+   </Grid>
+   <Grid Grid.Column="1">
+    <TextBlock x:Name="Top" VerticalAlignment="Top" HorizontalAlignment="Right" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+    <TextBlock x:Name="Bottom" VerticalAlignment="Bottom" HorizontalAlignment="Right" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+   </Grid>
+  </Grid>
+  <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="6">
+   <TextBlock x:Name="Range" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+   <TextBlock Grid.Column="1" x:Name="Stats" HorizontalAlignment="Right" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+  </Grid>
  </Grid>
 </UserControl>

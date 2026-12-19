@@ -4,6 +4,29 @@
  xmlns:controls="using:Microsoft.UI.Xaml.Controls">
  <Application.Resources>
   <ResourceDictionary>
+   <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Default">
+     <SolidColorBrush x:Key="CpuInk" Color="#67C6FF"/>
+     <SolidColorBrush x:Key="RamInk" Color="#BC9AFF"/>
+     <SolidColorBrush x:Key="GpuInk" Color="#52D9AD"/>
+     <SolidColorBrush x:Key="DownloadInk" Color="#FFB466"/>
+     <SolidColorBrush x:Key="UploadInk" Color="#6CDDE8"/>
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Light">
+     <SolidColorBrush x:Key="CpuInk" Color="#0069B4"/>
+     <SolidColorBrush x:Key="RamInk" Color="#7150BE"/>
+     <SolidColorBrush x:Key="GpuInk" Color="#00755F"/>
+     <SolidColorBrush x:Key="DownloadInk" Color="#A74D00"/>
+     <SolidColorBrush x:Key="UploadInk" Color="#00758D"/>
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="HighContrast">
+     <SolidColorBrush x:Key="CpuInk" Color="{ThemeResource SystemColorWindowTextColor}"/>
+     <SolidColorBrush x:Key="RamInk" Color="{ThemeResource SystemColorWindowTextColor}"/>
+     <SolidColorBrush x:Key="GpuInk" Color="{ThemeResource SystemColorWindowTextColor}"/>
+     <SolidColorBrush x:Key="DownloadInk" Color="{ThemeResource SystemColorWindowTextColor}"/>
+     <SolidColorBrush x:Key="UploadInk" Color="{ThemeResource SystemColorWindowTextColor}"/>
+    </ResourceDictionary>
+   </ResourceDictionary.ThemeDictionaries>
    <ResourceDictionary.MergedDictionaries>
     <controls:XamlControlsResources/>
    </ResourceDictionary.MergedDictionaries>

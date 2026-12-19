@@ -15,8 +15,13 @@
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                     <TextBlock Text="{x:Bind Battery}" TextWrapping="Wrap"/>
                     <TextBlock Text="{x:Bind LastSeen}" Style="{ThemeResource CaptionTextBlockStyle}"/>
-                    <Expander Header="Recent readings" HorizontalAlignment="Stretch" Margin="0,6,0,0">
-                        <TextBlock Text="{x:Bind History}" TextWrapping="Wrap"/>
+                    <Expander Header="Recent readings" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                              Margin="0,6,0,0" IsExpanded="{x:Bind HistoryExpanded, Mode=TwoWay}"
+                              Loaded="ReadingsLoaded" Expanding="ReadingsExpanding">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="{x:Bind History}" TextWrapping="Wrap" IsTextSelectionEnabled="True"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        </StackPanel>
                     </Expander>
                 </StackPanel>
             </Border>

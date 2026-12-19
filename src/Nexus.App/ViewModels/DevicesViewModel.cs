@@ -5,7 +5,13 @@ using Nexus.App.Services;
 
 namespace Nexus.App.ViewModels;
 
-public sealed record DeviceRow(Peripheral Device, string Battery, string LastSeen, string History, string Warning);
+public sealed record DeviceRow(Peripheral Device, string Battery, string LastSeen, BatteryLevel[] Readings, string Warning)
+{
+    public bool HistoryExpanded { get; set; }
+    public IEnumerable<IGrouping<string, BatteryLevel>> Components => Readings.GroupBy(r => r.Component);
+    public string History => Readings.Length == 0 ? "No readings saved" :
+        string.Join(Environment.NewLine, Readings.TakeLast(12).Reverse().Select(r => r.Detail));
+}
 
 public sealed class DevicesViewModel : ObservableObject
 {
@@ -143,6 +149,7 @@ public sealed class DevicesViewModel : ObservableObject
 
     private void Publish()
     {
+        var expanded = Rows.Where(row => row.HistoryExpanded).Select(row => row.Device.Id).ToHashSet();
         Rows = _devices.Select(d =>
         {
             var seen = Journal.Seen.TryGetValue(d.Id, out var last)
@@ -151,7 +158,8 @@ public sealed class DevicesViewModel : ObservableObject
             string badge = d.State == BatteryState.Asleep ? "Asleep"
                 : d.Levels.Any(l => l.Charging) ? "Charging"
                 : low ? "Low battery" : "";
-            return new DeviceRow(d, Journal.BatteryText(d), seen, Journal.History(d.Id), badge);
+            return new DeviceRow(d, Journal.BatteryText(d), seen, Journal.Readings(d.Id), badge)
+                { HistoryExpanded = expanded.Contains(d.Id) };
         }).ToArray();
         HidRows = Rows.Where(r => r.Device.IsHid).ToArray();
         BluetoothRows = Rows.Where(r => !r.Device.IsHid).ToArray();
